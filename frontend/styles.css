@@ -1,0 +1,292 @@
+/**
+ * ============================================================================
+ * AYUSHBridge: Comprehensive Healthcare Terminology Platform Stylesheet
+ * Aligned with HL7 FHIR R4 & Ayushman Bharat Digital Mission (ABDM) Standards
+ * ============================================================================
+ */
+
+/* --------------------------------------------------------------------------
+   1. DESIGN TOKENS & CSS CUSTOM PROPERTIES
+   -------------------------------------------------------------------------- */
+:root {
+  /* Brand Primary Colors */
+  --primary: #0F766E;          /* Deep Teal - Primary Healthcare Branding */
+  --primary-hover: #115E59;    /* Darker Teal for Button Hovers */
+  --primary-light: #F0FDFA;    /* Teal 50 - Subtle Background Tints */
+  --secondary: #14B8A6;        /* Emerald Green - Secondary Accents & Live Status */
+  --secondary-hover: #0D9488;  /* Vibrant Emerald */
+
+  /* Surface & Background */
+  --bg: #F8FAFC;               /* Soft White (Slate 50) */
+  --card-bg: #FFFFFF;          /* Pure White Card Background */
+  --card-hover: #F1F5F9;       /* Slate 100 */
+  --border: #E2E8F0;           /* Subtle Slate Border */
+  --border-focus: #0F766E;     /* Teal Focus Ring */
+
+  /* Typography Colors */
+  --text-main: #1E293B;        /* Dark Slate 800 - Primary Clinical Text */
+  --text-muted: #64748B;       /* Slate 500 - Secondary/Muted Descriptions */
+  --text-inverse: #FFFFFF;     /* Pure White for Dark Surfaces */
+
+  /* Healthcare Status Colors */
+  --status-success-bg: #ECFDF5;
+  --status-success-text: #065F46;
+  --status-warning-bg: #FFFBEB;
+  --status-warning-text: #92400E;
+  --status-danger-bg: #FEF2F2;
+  --status-danger-text: #991B1B;
+  --status-info-bg: #EFF6FF;
+  --status-info-text: #1E40AF;
+
+  /* Shadows & Elevations */
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --shadow-teal: 0 10px 25px -5px rgba(15, 118, 110, 0.25);
+
+  /* Border Radii */
+  --radius-sm: 0.375rem;       /* 6px */
+  --radius-md: 0.5rem;         /* 8px */
+  --radius-lg: 0.75rem;        /* 12px */
+  --radius-xl: 1rem;           /* 16px */
+  --radius-2xl: 1.5rem;        /* 24px */
+  --radius-full: 9999px;
+}
+
+/* Dark Mode Overrides */
+.dark {
+  --bg: #090D16;
+  --card-bg: #111827;
+  --card-hover: #1F2937;
+  --border: #1E293B;
+  --text-main: #F8FAFC;
+  --text-muted: #94A3B8;
+
+  --status-success-bg: #064E3B;
+  --status-success-text: #6EE7B7;
+  --status-warning-bg: #78350F;
+  --status-warning-text: #FDE68A;
+  --status-danger-bg: #7F1D1D;
+  --status-danger-text: #FCA5A5;
+  --status-info-bg: #1E3A8A;
+  --status-info-text: #93C5FD;
+}
+
+/* --------------------------------------------------------------------------
+   2. GLOBAL TYPOGRAPHY & BASELINE
+   -------------------------------------------------------------------------- */
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--text-main);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background-color: var(--secondary);
+  color: #FFFFFF;
+}
+
+/* --------------------------------------------------------------------------
+   3. CUSTOM SLEEK SCROLLBARS
+   -------------------------------------------------------------------------- */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background-color: #CBD5E1;
+  border-radius: var(--radius-full);
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: #94A3B8;
+}
+
+.dark .custom-scrollbar::-webkit-scrollbar-thumb {
+  background-color: #334155;
+}
+
+.dark .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: #475569;
+}
+
+/* --------------------------------------------------------------------------
+   4. GLASSMORPHISM & TRANSLUCENT SURFACES
+   -------------------------------------------------------------------------- */
+.glass-header {
+  background-color: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+}
+
+.dark .glass-header {
+  background-color: rgba(15, 23, 42, 0.85);
+  border-bottom: 1px solid rgba(30, 41, 59, 0.8);
+}
+
+.glass-card {
+  background-color: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border);
+}
+
+.dark .glass-card {
+  background-color: rgba(17, 24, 39, 0.9);
+  border: 1px solid var(--border);
+}
+
+/* --------------------------------------------------------------------------
+   5. HEALTHCARE BUTTONS & CONTROLS
+   -------------------------------------------------------------------------- */
+.btn-primary-teal {
+  background-color: var(--primary);
+  color: #FFFFFF;
+  font-weight: 700;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: var(--shadow-sm);
+}
+
+.btn-primary-teal:hover {
+  background-color: var(--primary-hover);
+  box-shadow: var(--shadow-teal);
+  transform: translateY(-1px);
+}
+
+.btn-primary-teal:active {
+  transform: translateY(0);
+}
+
+.btn-outline-teal {
+  border: 1.5px solid var(--border);
+  color: var(--text-main);
+  background: transparent;
+  transition: all 0.2s ease;
+}
+
+.btn-outline-teal:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+  background-color: var(--primary-light);
+}
+
+/* --------------------------------------------------------------------------
+   6. CLINICAL STATUS BADGES & TAGS
+   -------------------------------------------------------------------------- */
+.badge-ayurveda {
+  background-color: #ECFDF5;
+  color: #065F46;
+  border: 1px solid #A7F3D0;
+}
+
+.badge-siddha {
+  background-color: #F5F3FF;
+  color: #5B21B6;
+  border: 1px solid #DDD6FE;
+}
+
+.badge-unani {
+  background-color: #FFFBEB;
+  color: #92400E;
+  border: 1px solid #FDE68A;
+}
+
+.badge-icd11 {
+  background-color: #EFF6FF;
+  color: #1E40AF;
+  border: 1px solid #BFDBFE;
+}
+
+.badge-equivalent {
+  background-color: #D1FAE5;
+  color: #065F46;
+}
+
+.badge-wider {
+  background-color: #E0F2FE;
+  color: #0369A1;
+}
+
+.badge-narrower {
+  background-color: #E0E7FF;
+  color: #3730A3;
+}
+
+.badge-related {
+  background-color: #FEF3C7;
+  color: #92400E;
+}
+
+/* --------------------------------------------------------------------------
+   7. JSON CODE BLOCK & TERMINOLOGY CODE STYLING
+   -------------------------------------------------------------------------- */
+.code-fhir {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  border-radius: var(--radius-xl);
+}
+
+/* --------------------------------------------------------------------------
+   8. MICRO-ANIMATIONS & KEYFRAMES
+   -------------------------------------------------------------------------- */
+@keyframes fadeInScale {
+  0% {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes pulseSubtle {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.6;
+  }
+}
+
+.animate-fade-in {
+  animation: fadeInScale 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-pulse-subtle {
+  animation: pulseSubtle 2s infinite ease-in-out;
+}
+
+/* --------------------------------------------------------------------------
+   9. PRINT MEDIA STYLES (Clinical Record Export)
+   -------------------------------------------------------------------------- */
+@media print {
+  body {
+    background-color: #FFFFFF !important;
+    color: #000000 !important;
+  }
+  header, #app-sidebar, #toast-container, button, nav {
+    display: none !important;
+  }
+  #module-patients, #module-dual-coding {
+    display: block !important;
+    width: 100% !important;
+  }
+}

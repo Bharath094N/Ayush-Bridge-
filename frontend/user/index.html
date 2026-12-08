@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AYUSHBridge | Practitioner Healthcare Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace']
+          },
+          colors: {
+            primary: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              700: '#0369a1',
+              800: '#075985',
+              900: '#0c4a6e',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="/shared/styles.css">
+  <link rel="stylesheet" href="/user-assets/styles.css">
+  <script src="/shared/api.js"></script>
+  <script src="/shared/auth.js"></script>
+  <script src="/user-assets/chatbot.js"></script>
+  <script src="/user-assets/dashboard.js"></script>
+</head>
+<body class="h-full flex flex-col bg-slate-50 dark:bg-slate-950 font-sans text-slate-800 dark:text-slate-100 antialiased selection:bg-sky-600 selection:text-white">
+
+  <!-- TOP HEADER -->
+  <header class="h-16 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 flex items-center justify-between z-30 sticky top-0 shadow-xs">
+    <div class="flex items-center gap-3">
+      <button type="button" onclick="toggleUserSidebar()" class="md:hidden p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100" aria-label="Toggle Menu">
+        ☰
+      </button>
+      <div class="w-10 h-10 rounded-2xl bg-sky-700 flex items-center justify-center text-white shadow-sm font-bold text-lg">
+        🌿
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-base font-extrabold tracking-tight text-slate-900 dark:text-white">AYUSHBridge</span>
+          <span class="hidden sm:inline text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 uppercase tracking-wider">Practitioner Portal</span>
+        </div>
+        <p class="hidden sm:block text-[10px] text-slate-400 font-medium">NAMASTE & WHO ICD-11 TM2 Dual-Coding Platform</p>
+      </div>
+    </div>
+
+    <!-- Header Actions -->
+    <div class="flex items-center gap-2.5">
+      <button type="button" onclick="toggleFloatingAiWidget()" class="px-3 py-1.5 rounded-xl text-xs font-bold text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 transition-all flex items-center gap-1.5">
+        <span>✦</span> <span class="hidden sm:inline">Ask AI</span>
+      </button>
+      <!-- Admin Portal Shortcut (only shown if user is admin) -->
+      <a id="nav-admin-portal-link" href="/admin" class="hidden px-3 py-1.5 rounded-xl text-xs font-bold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800 transition-all flex items-center gap-1.5">
+        <span>🛡️ Creator / Admin Portal</span>
+      </a>
+
+      <!-- Profile Badge -->
+      <div id="user-profile-badge" class="hidden cursor-pointer" onclick="switchUserView('profile')"></div>
+
+      <!-- Auth Buttons -->
+      <button id="btn-header-login" onclick="openModal('modal-login')" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 shadow-sm transition-all">
+        Sign In
+      </button>
+      <button id="btn-header-logout" onclick="logoutUser()" class="hidden px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-rose-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 transition-all">
+        Sign Out
+      </button>
+    </div>
+  </header>
+
+  <!-- WORKSPACE BODY WITH SIDEBAR -->
+  <div class="flex-1 flex overflow-hidden relative">
+    <div id="user-sidebar-backdrop" onclick="toggleUserSidebar(false)" class="fixed inset-0 bg-slate-900/40 z-30 hidden md:hidden"></div>
+
+    <!-- SIDEBAR -->
+    <aside id="user-sidebar" class="hidden md:flex w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex-col flex-shrink-0 select-none p-3 space-y-5 overflow-y-auto custom-scrollbar">
+      
+      <!-- Primary Modules -->
+      <div class="space-y-1">
+        <div class="text-[9px] font-bold text-slate-400 uppercase tracking-wider px-2 pb-1">Clinical Workspace</div>
+        
+        <button onclick="switchUserView('dashboard')" id="nav-btn-dashboard" class="sidebar-link active w-full">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+          <span>Practitioner Dashboard</span>
+        </button>
+
+        <button onclick="switchUserView('search')" id="nav-btn-search" class="sidebar-link w-full">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <span>Terminology Search</span>
+        </button>
+
+        <button onclick="switchUserView('ai-assistant')" id="nav-btn-ai-assistant" class="sidebar-link w-full">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span>AI Clinical Assistant</span>
+        </button>
+
+        <button onclick="switchUserView('dual-coding')" id="nav-btn-dual-coding" class="sidebar-link w-full">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg>
+          <span>Dual Coding Module</span>
+        </button>
+
+        <button onclick="switchUserView('fhir-gen')" id="nav-btn-fhir-gen" class="sidebar-link w-full">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/><line x1="10" x2="8" y1="9" y2="9"/></svg>
+          <span>FHIR R4 Generator</span>
+        </button>
+      </div>
+
+      <!-- Patient & Records -->
+      <div class="space-y-1">
+        <div class="text-[9px] font-bold text-slate-400 uppercase tracking-wider px-2 pb-1">Records & Knowledge</div>
+
+        <button onclick="switchUserView('patients')" id="nav-btn-patients" class="sidebar-link w-full">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Patient Management</span>
+        </button>
+
+        <button onclick="switchUserView('history')" id="nav-btn-history" class="sidebar-link w-full">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span>Activity Centre</span>
+        </button>
+
+        <button onclick="switchUserView('learning-centre')" id="nav-btn-learning-centre" class="sidebar-link w-full">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+          <span>Learning Centre</span>
+        </button>
+
+        <button onclick="switchUserView('profile')" id="nav-btn-profile" class="sidebar-link w-full">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span>Profile & Preferences</span>
+        </button>
+
+        <button onclick="switchUserView('help-support')" id="nav-btn-help-support" class="sidebar-link w-full">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg>
+          <span>Help & Support</span>
+        </button>
+      </div>
+
+      <div class="mt-auto pt-6 border-t border-slate-100 dark:border-slate-800 text-[10px] text-slate-400 text-center space-y-1">
+        <div class="font-bold text-sky-700">AYUSHBridge Healthcare v2.0</div>
+        <div>HL7 FHIR R4 & WHO ICD-11 TM2</div>
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 custom-scrollbar">
+
+      <!-- ============================================== -->
+      <!-- VIEW 1: PRACTITIONER DASHBOARD -->
+      <!-- ============================================== -->
+      <section id="view-dashboard" class="space-y-6">
+        
+        <!-- Welcome Banner -->
+        <div class="p-6 rounded-3xl bg-gradient-to-r from-sky-700 via-sky-600 to-teal-600 text-white shadow-md space-y-2">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 text-xs font-semibold backdrop-blur-xs">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span>Ayushman Bharat Digital Mission (ABDM) Interoperability Suite</span>
+          </div>
+          <h2 id="dash-welcome-text" class="text-2xl sm:text-3xl font-extrabold tracking-tight">Welcome, Dr. Amit Sharma</h2>
+          <p id="dash-hospital-text" class="text-xs sm:text-sm text-sky-100 font-medium">All India Institute of Ayurveda • Authorized AYUSH Practitioner</p>
+        </div>
+
+        <!-- New User Onboarding Welcome Guide -->
+        <div id="dash-onboarding-guide" class="hidden p-5 rounded-2xl bg-gradient-to-r from-teal-50 via-sky-50 to-white border border-teal-200 shadow-xs space-y-3">
+          <div class="flex items-start justify-between gap-4">
+            <div class="space-y-1">
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-teal-600 text-white text-[10px] font-bold uppercase tracking-wider">New User Onboarding Guide</div>
+              <h3 class="text-sm font-extrabold text-slate-900">Get started with AYUSHBridge in 3 steps</h3>
+              <p class="text-xs text-slate-600">Recommended starting workflow: start in Terminology Search &amp; Mapping, bind an ICD-11 TM2 crosswalk, then verify FHIR R4 resources.</p>
+            </div>
+            <button type="button" onclick="dismissOnboardingGuide()" class="text-slate-400 hover:text-slate-600 text-xs font-bold" title="Dismiss guide">✕</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <button type="button" onclick="switchUserView('search')" class="p-3 rounded-xl bg-white border border-teal-200 hover:border-teal-400 text-left transition-colors">
+              <div class="font-bold text-teal-700">1. Search Terminology →</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Look up NAMASTE codes and explore related TM2 terms.</div>
+            </button>
+            <button type="button" onclick="switchUserView('dual-coding')" class="p-3 rounded-xl bg-white border border-sky-200 hover:border-sky-400 text-left transition-colors">
+              <div class="font-bold text-sky-700">2. Dual-Coding Workspace →</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Pair Ayurveda, Siddha, or Unani disorders with ICD-11 TM2.</div>
+            </button>
+            <button type="button" onclick="switchUserView('ai-assistant')" class="p-3 rounded-xl bg-white border border-indigo-200 hover:border-indigo-400 text-left transition-colors">
+              <div class="font-bold text-indigo-700">3. Ask AI Assistant →</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Get guided explanations on FHIR R4, NAMASTE, and TM2 rules.</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- 4 Metric Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="card-stat">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Searches</span>
+              <span class="text-lg">🔍</span>
+            </div>
+            <div id="stat-searches-count" class="text-2xl font-extrabold text-slate-900 dark:text-white mt-2">0</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">AYUSH Morbidity Inquiries</div>
+          </div>
+
+          <div class="card-stat">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Dual Codings</span>
+              <span class="text-lg">⚖️</span>
+            </div>
+            <div id="stat-dual-count" class="text-2xl font-extrabold text-sky-700 dark:text-sky-300 mt-2">0</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">NAMASTE & ICD-11 TM2 Bound</div>
+          </div>
+
+          <div class="card-stat">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">FHIR Conditions</span>
+              <span class="text-lg">📄</span>
+            </div>
+            <div id="stat-fhir-count" class="text-2xl font-extrabold text-teal-700 dark:text-teal-300 mt-2">0</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">NRCES Profile Resources</div>
+          </div>
+
+          <div class="card-stat">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">AI Consultations</span>
+              <span class="text-lg">🤖</span>
+            </div>
+            <div id="stat-chat-count" class="text-2xl font-extrabold text-purple-700 dark:text-purple-300 mt-2">0</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">Grounded Clinical Answers</div>
+          </div>
+        </div>
+
+        <!-- Contextual AI Recommendations -->
+        <div id="dash-recommendations-section" class="hidden space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-teal-700 flex items-center gap-1.5">
+              <span>✦</span> <span>Recommended Next Steps</span>
+            </h3>
+          </div>
+          <div id="dash-recommendations-list" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+        </div>
+
+        <!-- Quick Action Shortcuts -->
+        <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Quick Access Clinical Actions</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <button onclick="switchUserView('ai-assistant')" class="p-4 rounded-xl border border-sky-200 dark:border-sky-800 bg-sky-50/50 dark:bg-sky-950/20 hover:bg-sky-50 text-left transition-all group">
+              <div class="text-xl mb-1">🤖</div>
+              <div class="font-bold text-xs text-sky-900 dark:text-sky-200 group-hover:text-sky-600">Launch AI Assistant</div>
+              <p class="text-[10px] text-slate-500 mt-0.5">Grounded clinical terminology inquiry</p>
+            </button>
+
+            <button onclick="switchUserView('search')" class="p-4 rounded-xl border border-teal-200 dark:border-teal-800 bg-teal-50/50 dark:bg-teal-950/20 hover:bg-teal-50 text-left transition-all group">
+              <div class="text-xl mb-1">🔍</div>
+              <div class="font-bold text-xs text-teal-900 dark:text-teal-200 group-hover:text-teal-600">Terminology Search</div>
+              <p class="text-[10px] text-slate-500 mt-0.5">Explore 7,358 NAMASTE records</p>
+            </button>
+
+            <button onclick="switchUserView('dual-coding')" class="p-4 rounded-xl border border-purple-200 dark:border-purple-800 bg-purple-50/50 dark:bg-purple-950/20 hover:bg-purple-50 text-left transition-all group">
+              <div class="text-xl mb-1">⚖️</div>
+              <div class="font-bold text-xs text-purple-900 dark:text-purple-200 group-hover:text-purple-600">Dual-Coding Binding</div>
+              <p class="text-[10px] text-slate-500 mt-0.5">Bridge Traditional to ICD-11 TM2</p>
+            </button>
+
+            <button onclick="openModal('modal-add-patient')" class="p-4 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-950/20 hover:bg-emerald-50 text-left transition-all group">
+              <div class="text-xl mb-1">👤</div>
+              <div class="font-bold text-xs text-emerald-900 dark:text-emerald-200 group-hover:text-emerald-600">Register Patient</div>
+              <p class="text-[10px] text-slate-500 mt-0.5">ABHA ID & Electronic Health Record</p>
+            </button>
+          </div>
+        </div>
+
+        <!-- 3-Column Split: Activities, Recent Searches, Recent Consultations -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          
+          <!-- Recent Activities -->
+          <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Recent Practitioner Activity</h3>
+            <div id="dash-recent-activities-list" class="space-y-2"></div>
+          </div>
+
+          <!-- Recently Searched Terms -->
+          <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Recently Searched Terminology</h3>
+            <div id="dash-recent-searches-list" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <!-- Recent Consultations -->
+          <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Recent Patient Consultations</h3>
+            <div id="dash-recent-consultations-list" class="space-y-2"></div>
+          </div>
+
+        </div>
+
+      </section>
+
+
+      <!-- ============================================== -->
+      <!-- VIEW 2: TERMINOLOGY SEARCH -->
+      <!-- ============================================== -->
+      <section id="view-search" class="hidden space-y-6">
+        <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white">Interactive Terminology Browser</h2>
+            <p class="text-xs text-slate-500">Multilingual retrieval across Sanskrit Devanagari, Tamil, Arabic/Urdu, and WHO ICD-11 Chapter 26</p>
+          </div>
+
+          <!-- Search Bar & Filters -->
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <div class="sm:col-span-3 relative">
+              <input id="search-query-input" type="text" oninput="onSearchInputChange()" autocomplete="off" placeholder="Search by concept name or code (e.g. Amavata, AAA-1, Shaqiqa, Kalancakappatai, Psoriasis)..." class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs focus:ring-2 focus:ring-sky-500 focus:outline-none">
+              <div id="search-suggestions-dropdown" class="hidden absolute left-0 right-0 top-full mt-1 z-30 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl divide-y divide-slate-100 dark:divide-slate-800 max-h-64 overflow-y-auto"></div>
+            </div>
+            <div>
+              <select id="search-system-filter" onchange="triggerTerminologySearch()" class="w-full px-3 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs focus:ring-2 focus:ring-sky-500 focus:outline-none cursor-pointer">
+                <option value="all">All Systems (7,358 Codes)</option>
+                <option value="Ayurveda">Ayurveda (NAMC)</option>
+                <option value="Siddha">Siddha (NSMC)</option>
+                <option value="Unani">Unani (NUMC)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-xs text-slate-400 border-t border-slate-100 dark:border-slate-800 pt-2">
+            <span id="search-match-count" class="font-mono">Loading concepts...</span>
+            <span class="text-[11px]">Powered by SQLite FTS5 & Trigram Matching</span>
+          </div>
+        </div>
+
+        <!-- Contextual Mapping Tip Banner -->
+        <div id="search-recommendation-banner" class="hidden p-3.5 rounded-2xl bg-teal-50/70 border border-teal-200"></div>
+
+        <!-- Related & Alternative Terminology Suggestions -->
+        <div id="search-related-terms-box" class="hidden p-4 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-2"></div>
+
+        <!-- Search Results List -->
+        <div id="search-results-list" class="space-y-4"></div>
+      </section>
+
+
+      <!-- ============================================== -->
+      <!-- VIEW 3: LOCAL SLM INTELLIGENT AI ASSISTANT    -->
+      <!-- ============================================== -->
+      <section id="view-ai-assistant" class="hidden space-y-4">
+        
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-5 min-h-[700px] lg:h-[740px]">
+          
+          <!-- Left Panel: Chat Sessions History -->
+          <div class="p-4 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col space-y-3 max-h-[320px] lg:max-h-none">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Conversations</span>
+              <button type="button" onclick="handleNewChatSession()" class="px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 shadow-xs transition-colors flex items-center gap-1">
+                <span>+</span> <span>New Chat</span>
+              </button>
+            </div>
+
+            <!-- Sessions List -->
+            <div id="chat-sessions-list" class="flex-1 overflow-y-auto custom-scrollbar space-y-2"></div>
+
+            <div class="text-[10px] text-slate-400 text-center pt-2 border-t border-slate-100 dark:border-slate-800">
+              Private user-isolated sessions
+            </div>
+          </div>
+
+          <!-- Right Panel: AI Home + Active Chat Thread -->
+          <div class="lg:col-span-3 p-4 sm:p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col overflow-hidden">
+            
+            <!-- Chat Header -->
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3 mb-3">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                <span class="text-xs font-bold text-slate-800 dark:text-white">AYUSHBridge AI Clinical Assistant</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200 font-mono">Local SLM + DB + Web + OCR</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                <select id="ai-patient-context-select" onchange="handleAiPatientContextChange()" title="Link a patient to read their uploaded PDFs, images & consultations" class="text-[11px] font-medium px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-700 max-w-[190px]">
+                  <option value="">No Patient Linked</option>
+                </select>
+                <label class="flex items-center gap-1.5 text-[11px] font-medium text-slate-600 cursor-pointer" title="Include supplemental educational info from public medical web sources">
+                  <input id="ai-web-enrichment-toggle" type="checkbox" checked class="rounded border-slate-300 text-sky-600 focus:ring-sky-500">
+                  <span>🌐 Web Info</span>
+                </label>
+                <button id="btn-voice-mode-toggle" type="button" onclick="toggleVoiceAssistantMode()" class="text-xs font-semibold px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-sky-400 hover:text-sky-700 transition-colors flex items-center gap-1" title="Enable two-way Voice Assistant (Speech Input + Spoken Replies)">
+                  <span>🎙️</span>
+                  <span id="voice-mode-label">Voice Mode: OFF</span>
+                </button>
+                <button id="btn-ai-stop-speaking" type="button" onclick="stopAiSpeech()" class="hidden text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-300 text-amber-800 hover:bg-amber-100 transition-colors flex items-center gap-1" title="Stop spoken audio">
+                  <span>⏹</span> <span>Stop Voice</span>
+                </button>
+                <label class="flex items-center gap-1.5 text-[11px] font-medium text-slate-600 cursor-pointer">
+                  <input id="ai-learning-mode-toggle" type="checkbox" class="rounded border-slate-300 text-sky-600 focus:ring-sky-500">
+                  <span>Learning Mode</span>
+                </label>
+                <button id="btn-ai-fullscreen" type="button" onclick="toggleAiFullscreen()" class="text-xs font-semibold text-slate-500 hover:text-sky-700 px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 transition-colors">
+                  Fullscreen ⛶
+                </button>
+                <button type="button" onclick="clearCurrentChatDisplay()" class="text-xs text-slate-400 hover:text-rose-600 transition-colors">
+                  Clear
+                </button>
+              </div>
+            </div>
+
+            <!-- Suggested Questions Bar -->
+            <div class="mb-3">
+              <div id="chat-suggested-questions" class="flex items-center gap-2 overflow-x-auto custom-scrollbar pb-1"></div>
+            </div>
+
+            <!-- A. INTELLIGENT AI HOME WELCOME SCREEN -->
+            <div id="ai-home-welcome" class="flex-1 overflow-y-auto custom-scrollbar p-3 sm:p-5 bg-slate-50/70 rounded-2xl mb-3 space-y-6">
+              <div class="max-w-2xl mx-auto text-center space-y-2 pt-2">
+                <div class="w-12 h-12 rounded-2xl bg-sky-600 text-white flex items-center justify-center font-bold text-xl mx-auto shadow-sm">✦</div>
+                <h3 id="ai-home-greeting" class="text-xl sm:text-2xl font-extrabold text-slate-900">Hello, Clinician</h3>
+                <p class="text-xs text-slate-600 leading-relaxed">
+                  I am your AYUSHBridge Terminology & Interoperability Assistant. Ask me about NAMASTE (Ayurveda, Siddha, Unani), WHO ICD-11 TM2, HL7 FHIR R4 Condition resources, crosswalk explanations, or how to navigate any tool on this platform.
+                </p>
+              </div>
+
+              <!-- Suggested Prompt Chips -->
+              <div class="max-w-2xl mx-auto space-y-2">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Suggested Prompts</div>
+                <div id="ai-home-suggested-chips" class="flex flex-wrap gap-2"></div>
+              </div>
+
+              <!-- 5 Quick Action Cards (Real Verified Navigation) -->
+              <div class="max-w-2xl mx-auto space-y-2">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Quick Actions</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                  <button type="button" onclick="switchUserView('dual-coding')" class="p-3 rounded-2xl bg-white border border-slate-200 hover:border-sky-300 text-left transition-all shadow-2xs">
+                    <div class="font-bold text-xs text-slate-900">⚖️ Explore Terminology Mapping</div>
+                    <p class="text-[10px] text-slate-500 mt-0.5">Bind NAMASTE concepts to ICD-11 TM2</p>
+                  </button>
+                  <button type="button" onclick="switchUserView('fhir-gen')" class="p-3 rounded-2xl bg-white border border-slate-200 hover:border-sky-300 text-left transition-all shadow-2xs">
+                    <div class="font-bold text-xs text-slate-900">📄 Learn About FHIR R4</div>
+                    <p class="text-[10px] text-slate-500 mt-0.5">Generate NRCES Condition resources</p>
+                  </button>
+                  <button type="button" onclick="switchUserView('history')" class="p-3 rounded-2xl bg-white border border-slate-200 hover:border-sky-300 text-left transition-all shadow-2xs">
+                    <div class="font-bold text-xs text-slate-900">🕒 View Recent Activity</div>
+                    <p class="text-[10px] text-slate-500 mt-0.5">Searches, saved terms & chat logs</p>
+                  </button>
+                  <button type="button" onclick="switchUserView('search')" class="p-3 rounded-2xl bg-white border border-slate-200 hover:border-sky-300 text-left transition-all shadow-2xs">
+                    <div class="font-bold text-xs text-slate-900">🌿 Explore AYUSH Features</div>
+                    <p class="text-[10px] text-slate-500 mt-0.5">Browse 7,358 Ayurveda, Siddha & Unani codes</p>
+                  </button>
+                  <button type="button" onclick="switchUserView('help-support')" class="p-3 rounded-2xl bg-white border border-slate-200 hover:border-sky-300 text-left transition-all shadow-2xs">
+                    <div class="font-bold text-xs text-slate-900">🛟 Get Platform Assistance</div>
+                    <p class="text-[10px] text-slate-500 mt-0.5">FAQs, documentation & troubleshooting</p>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Active Message Thread Container -->
+            <div id="chat-messages-thread" class="hidden flex-1 overflow-y-auto custom-scrollbar space-y-4 p-3 bg-slate-50/50 dark:bg-slate-950/40 rounded-2xl mb-3"></div>
+
+            <!-- Voice Assistant Status & Preferences Bar -->
+            <div id="ai-voice-assistant-bar" class="hidden mb-2 px-3 py-2 rounded-2xl bg-sky-50 border border-sky-200 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <div class="flex items-center gap-2">
+                <span id="voice-status-dot" class="w-2 h-2 rounded-full bg-sky-500"></span>
+                <span id="voice-status-text" class="font-semibold text-sky-900">Voice Assistant Ready — Click 🎤 to speak</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-3 text-slate-700">
+                <label class="flex items-center gap-1 cursor-pointer">
+                  <input id="voice-auto-send-toggle" type="checkbox" checked onchange="syncVoiceAssistantSettings()" class="rounded border-slate-300 text-sky-600">
+                  <span>Auto-send</span>
+                </label>
+                <label class="flex items-center gap-1 cursor-pointer">
+                  <input id="voice-auto-speak-toggle" type="checkbox" checked onchange="syncVoiceAssistantSettings()" class="rounded border-slate-300 text-sky-600">
+                  <span>Speak replies</span>
+                </label>
+                <select id="voice-lang-select" onchange="syncVoiceAssistantSettings()" class="px-2 py-0.5 rounded-lg border border-sky-200 bg-white text-[11px] font-medium">
+                  <option value="en-IN">English (India)</option>
+                  <option value="en-US">English (US)</option>
+                  <option value="hi-IN">Hindi (हिन्दी)</option>
+                </select>
+                <button type="button" onclick="toggleVoiceInput('chat-input-field', 'btn-chat-voice', 'main')" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold">
+                  Tap to Speak
+                </button>
+              </div>
+            </div>
+
+            <!-- Attached Patient PDFs / Images Bar -->
+            <div id="ai-attached-docs-bar" class="hidden flex flex-wrap items-center gap-2 pb-2 text-[11px]"></div>
+
+            <!-- Conversational Prompt Input Bar -->
+            <div class="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <input id="chat-doc-upload-input" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.bmp,.tif,.tiff" class="hidden" onchange="handleChatFileUpload(this)">
+              <button id="btn-chat-upload" type="button" onclick="document.getElementById('chat-doc-upload-input').click()" title="Upload a patient PDF or clinical image for AI reading" class="px-3 py-3 rounded-2xl border border-slate-200 bg-white hover:bg-sky-50 hover:border-sky-300 text-slate-700 text-xs font-semibold transition-colors flex items-center gap-1">
+                <span>📎</span>
+                <span class="hidden sm:inline">PDF/Image</span>
+              </button>
+              <input id="chat-input-field" type="text" onkeydown="if(event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); sendChatMessage(); }" placeholder="Ask Local SLM about NAMASTE/TM2, web info, or uploaded patient PDFs/images..." class="flex-1 px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs focus:ring-2 focus:ring-sky-500 focus:outline-none">
+              <button id="btn-chat-voice" type="button" onclick="toggleVoiceInput('chat-input-field', 'btn-chat-voice', 'main')" title="Speak your question" class="p-3 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 transition-colors">
+                🎤
+              </button>
+              <button id="btn-chat-send" type="button" onclick="sendChatMessage()" class="px-5 py-3 rounded-2xl text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 shadow-sm transition-all flex items-center gap-1.5">
+                <span>Send</span>
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+              </button>
+            </div>
+
+          </div>
+
+        </div>
+
+      </section>
+
+
+      <!-- ============================================== -->
+      <!-- VIEW 4: DUAL CODING MODULE -->
+      <!-- ============================================== -->
+      <section id="view-dual-coding" class="hidden space-y-6">
+        <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white">NAMASTE & WHO ICD-11 TM2 Dual-Coding Module</h2>
+            <p class="text-xs text-slate-500">Harmonizes indigenous AYUSH concepts with international classifications under ABDM NRCES standards.</p>
+          </div>
+
+          <div class="flex gap-3">
+            <input id="dc-term-input" type="text" placeholder="Enter clinical condition (e.g. Amavata, Shaqiqa, Kalancakappatai, AAA-1)..." class="flex-1 px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs focus:ring-2 focus:ring-sky-500 focus:outline-none">
+            <button onclick="generateDualCoding()" class="px-5 py-3 rounded-xl text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 shadow-xs transition-colors">
+              Execute Dual-Coding
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5 text-[11px] pt-1">
+            <span class="text-slate-400 font-semibold mr-1">Suggestions:</span>
+            <button type="button" onclick="prefillDualCoding('Amavata', 'AYU-MOR-0452')" class="px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100">Amavata</button>
+            <button type="button" onclick="prefillDualCoding('Shaqīqa', 'A-2')" class="px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100">Shaqiqa (A-2)</button>
+            <button type="button" onclick="prefillDualCoding('Kālañcakappaṭai', 'BD')" class="px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100">Kalancakappatai (BD)</button>
+            <button type="button" onclick="prefillDualCoding('vAtasa~jcayaH', 'AAA-1')" class="px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100">Vata Accumulation (AAA-1)</button>
+          </div>
+        </div>
+
+        <div id="dc-results-preview"></div>
+
+        <!-- Recent Dual-Coding & Mapping History -->
+        <div class="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Recent Mapping History</h3>
+            <button type="button" onclick="switchUserView('history')" class="text-xs font-semibold text-sky-700 hover:underline">View All in Activity Centre →</button>
+          </div>
+          <div id="dc-recent-mappings-list" class="space-y-2 text-xs text-slate-500">Loading recent mapping history...</div>
+        </div>
+      </section>
+
+
+      <!-- ============================================== -->
+      <!-- VIEW 5: FHIR R4 GENERATOR -->
+      <!-- ============================================== -->
+      <section id="view-fhir-gen" class="hidden space-y-6">
+        <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+          <div class="flex items-start justify-between">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900 dark:text-white">HL7 FHIR R4 NRCES Condition Generator</h2>
+              <p class="text-xs text-slate-500">Conforms to NRCES India Condition StructureDefinition profile with dual coding bindings.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="validateFhirConditionResource()" class="px-3 py-1.5 rounded-xl text-xs font-bold text-sky-700 bg-sky-50 border border-sky-200 hover:bg-sky-100 transition-colors">
+                Validate FHIR R4 ✓
+              </button>
+              <button onclick="copyFhirJson()" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 border border-slate-200 hover:bg-slate-50 transition-colors">
+                Copy JSON
+              </button>
+              <button onclick="downloadFhirJson()" class="px-4 py-1.5 rounded-xl text-xs font-bold text-white bg-teal-600 hover:bg-teal-700 shadow-xs transition-colors">
+                Download JSON
+              </button>
+            </div>
+          </div>
+
+          <div class="flex gap-3">
+            <input id="fhir-term-input" type="text" value="Amavata" class="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs focus:outline-none">
+            <button onclick="generateFhirCondition()" class="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 transition-colors">
+              Regenerate
+            </button>
+          </div>
+          <div id="fhir-validation-result" class="hidden p-3.5 rounded-xl border text-xs"></div>
+        </div>
+
+        <div class="p-4 rounded-3xl bg-slate-900 text-slate-100 shadow-md">
+          <pre id="fhir-json-output" class="code-preview custom-scrollbar text-xs max-h-[500px] overflow-y-auto font-mono">// Click 'Regenerate' or navigate here from Dual Coding to view NRCES Condition JSON</pre>
+        </div>
+      </section>
+
+
+      <!-- ============================================== -->
+      <!-- VIEW 6: PATIENT MANAGEMENT -->
+      <!-- ============================================== -->
+      <section id="view-patients" class="hidden space-y-6">
+        <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white">Patient Management & Longitudinal EHR</h2>
+            <p class="text-xs text-slate-500">ABDM ABHA registered synthetic patients and diagnostic consultations</p>
+          </div>
+          <button onclick="openModal('modal-add-patient')" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 shadow-xs transition-colors flex items-center gap-1.5">
+            <span>+</span> <span>Add Patient</span>
+          </button>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-[11px] font-bold text-slate-500 uppercase">
+                <th class="p-3">ABHA ID</th>
+                <th class="p-3">Patient Name</th>
+                <th class="p-3">Demographics</th>
+                <th class="p-3">Blood Group</th>
+                <th class="p-3">Contact</th>
+                <th class="p-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="patients-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+
+      <!-- ============================================== -->
+      <!-- VIEW 7: ENHANCED ACTIVITY CENTRE -->
+      <!-- ============================================== -->
+      <section id="view-history" class="hidden space-y-5">
+        <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white">Activity Centre & Bookmarks</h2>
+            <p class="text-xs text-slate-500">Recent searches, mapping history, saved terminology, and AI conversations</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="activity-tab-all" type="button" onclick="switchActivityTab('all')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-white bg-sky-600 shadow-xs">All Activities</button>
+            <button id="activity-tab-saved" type="button" onclick="switchActivityTab('saved')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50">★ Saved Terminology</button>
+            <button id="activity-tab-chats" type="button" onclick="switchActivityTab('chats')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50">✦ AI Conversations</button>
+          </div>
+        </div>
+
+        <div id="activity-pane-all" class="space-y-2">
+          <div id="user-history-list" class="space-y-2"></div>
+        </div>
+        <div id="activity-pane-saved" class="hidden space-y-2">
+          <div id="saved-terminology-list" class="space-y-2"></div>
+        </div>
+        <div id="activity-pane-chats" class="hidden space-y-2">
+          <div id="activity-ai-chats-list" class="space-y-2"></div>
+        </div>
+      </section>
+
+
+      <!-- ============================================== -->
+      <!-- VIEW 8: LEARNING CENTRE -->
+      <!-- ============================================== -->
+      <section id="view-learning-centre" class="hidden space-y-6">
+        <div class="p-6 rounded-2xl bg-white border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">AYUSHBridge Learning Centre</h2>
+            <p class="text-xs text-slate-500">Guided resources on NAMASTE, WHO ICD-11 TM2, FHIR R4, and Healthcare Interoperability</p>
+          </div>
+          <button type="button" onclick="askAiTutorPreset('Give me a quick guided walkthrough of NAMASTE, ICD-11 TM2, and FHIR R4 interoperability.', true)" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-teal-600 hover:bg-teal-700 transition-colors">
+            ✦ Start Interactive AI Tutor
+          </button>
+        </div>
+
+        <div id="learning-modules-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+      </section>
+
+
+      <!-- ============================================== -->
+      <!-- VIEW 9: PROFILE, PREFERENCES & SECURITY -->
+      <!-- ============================================== -->
+      <section id="view-profile" class="hidden space-y-6 max-w-3xl">
+        <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+          <h2 class="text-lg font-bold text-slate-900 dark:text-white">Practitioner Account Profile</h2>
+
+          <form onsubmit="handleProfileUpdate(event)" class="space-y-4 text-xs">
+            <div>
+              <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Full Name</label>
+              <input id="prof-name-input" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+            </div>
+
+            <div>
+              <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Email (Login Identifier)</label>
+              <input id="prof-email-input" type="email" disabled class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/50 text-xs text-slate-500">
+            </div>
+
+            <div>
+              <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Assigned Role</label>
+              <input id="prof-role-input" type="text" disabled class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/50 text-xs text-slate-500 uppercase font-mono">
+            </div>
+
+            <div>
+              <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Hospital / Clinical Facility</label>
+              <input id="prof-hosp-input" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+            </div>
+
+            <div>
+              <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Medical Registration / License ID</label>
+              <input id="prof-license-input" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono">
+            </div>
+
+            <button type="submit" class="px-5 py-2.5 rounded-xl font-bold text-white bg-sky-600 hover:bg-sky-700 transition-colors">
+              Save Profile Changes
+            </button>
+          </form>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="p-6 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-4">
+            <h3 class="text-sm font-bold text-slate-900">AI & Portal Preferences</h3>
+            <form onsubmit="saveUserPreferencesAction(event)" class="space-y-4 text-xs">
+              <label class="flex items-start gap-2.5 cursor-pointer">
+                <input id="pref-recommendations-toggle" type="checkbox" checked class="mt-0.5 rounded border-slate-300 text-sky-600">
+                <span>
+                  <strong class="block text-slate-800">Contextual AI Recommendations</strong>
+                  <span class="text-[11px] text-slate-500">Show helpful feature suggestions based on your active workflow and history.</span>
+                </span>
+              </label>
+
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Preferred AYUSH System</label>
+                <select id="pref-system-select" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs">
+                  <option value="all">All Systems (Ayurveda, Siddha, Unani)</option>
+                  <option value="Ayurveda">Ayurveda (NAMC)</option>
+                  <option value="Siddha">Siddha (NSMC)</option>
+                  <option value="Unani">Unani (NUMC)</option>
+                </select>
+              </div>
+
+              <button type="submit" class="px-4 py-2 rounded-xl font-bold text-white bg-teal-600 hover:bg-teal-700 transition-colors">
+                Save Preferences
+              </button>
+            </form>
+          </div>
+
+          <div class="p-6 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-4">
+            <h3 class="text-sm font-bold text-slate-900">Security Settings</h3>
+            <form onsubmit="handleUserChangePassword(event)" class="space-y-3 text-xs">
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Current Password</label>
+                <input id="prof-cur-pwd" type="password" required class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs">
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">New Password (min 6 chars)</label>
+                <input id="prof-new-pwd" type="password" required minlength="6" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs">
+              </div>
+              <button type="submit" class="px-4 py-2 rounded-xl font-bold text-white bg-slate-800 hover:bg-slate-900 transition-colors">
+                Update Password
+              </button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- ============================================== -->
+      <!-- VIEW 10: HELP & SUPPORT CENTRE -->
+      <!-- ============================================== -->
+      <section id="view-help-support" class="hidden space-y-6 max-w-4xl">
+        <div class="p-6 rounded-2xl bg-white border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Help, Documentation & Support</h2>
+            <p class="text-xs text-slate-500">Answers to common questions, workflow troubleshooting, and AI-guided support</p>
+          </div>
+          <button type="button" onclick="askAssistantPreset('Help me troubleshoot or understand how to use AYUSHBridge features.')" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 transition-colors">
+            ✦ Ask AI for Help
+          </button>
+        </div>
+
+        <div id="help-faqs-list" class="space-y-3"></div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-2 text-xs">
+            <h3 class="text-sm font-bold text-slate-900">Platform Documentation Overview</h3>
+            <ul class="list-disc pl-4 space-y-1 text-slate-600">
+              <li><strong>Terminology Search:</strong> Sub-millisecond SQLite FTS5 & trigram lookup across Ayurveda, Siddha & Unani.</li>
+              <li><strong>Dual-Coding & FHIR R4:</strong> Generates NRCES-compliant <code>Condition</code> resources with parallel NAMASTE & ICD-11 TM2 bindings.</li>
+              <li><strong>AI Assistant:</strong> Local database-trained SLM with SQLite FTS5 RAG, patient PDF/image OCR reading, and supplemental internet references without fabricated codes.</li>
+            </ul>
+            <a href="/docs" target="_blank" class="inline-block text-sky-700 font-bold hover:underline pt-1">Open Interactive Swagger API Docs ↗</a>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-2 text-xs">
+            <h3 class="text-sm font-bold text-slate-900">Support & Governance Channels</h3>
+            <p class="text-slate-600 leading-relaxed">
+              Need institutional onboarding, expert crosswalk review, or troubleshooting help?
+            </p>
+            <div class="space-y-1 font-mono text-[11px] text-slate-700">
+              <div>• Informatics Desk: <span class="text-sky-700">support@ayushbridge.org</span></div>
+              <div>• Standard Compliance: HL7 FHIR R4 (4.0.1) & ABDM NRCES</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+  </div>
+
+
+  <!-- ============================================== -->
+  <!-- MODALS: AUTH & PATIENT -->
+  <!-- ============================================== -->
+
+  <!-- 1. LOGIN MODAL -->
+  <div id="modal-login" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs hidden">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl space-y-5 animate-fade-in mx-4">
+      <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+        <h3 class="text-base font-bold text-slate-900 dark:text-white">Sign In to AYUSHBridge</h3>
+        <button onclick="closeModal('modal-login')" class="text-slate-400 hover:text-slate-600">✕</button>
+      </div>
+
+      <form id="form-user-login" class="space-y-4 text-xs">
+        <div>
+          <label class="block font-semibold mb-1">Email or Username</label>
+          <input id="login-id-input" type="text" required placeholder="e.g. a.sharma@ayushbridge.org" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="font-semibold">Password</label>
+            <button type="button" onclick="closeModal('modal-login'); openModal('modal-forgot-pw')" class="text-[11px] text-sky-600 hover:underline">Forgot password?</button>
+          </div>
+          <input id="login-pwd-input" type="password" required placeholder="••••••••" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl font-bold text-white bg-sky-600 hover:bg-sky-700 shadow-sm transition-all text-xs">
+          Sign In
+        </button>
+      </form>
+
+      <div class="text-center text-xs text-slate-500 border-t border-slate-100 dark:border-slate-800 pt-3">
+        Don't have an account? <button onclick="closeModal('modal-login'); openModal('modal-register')" class="text-sky-600 font-bold hover:underline">Register here</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. REGISTER MODAL -->
+  <div id="modal-register" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs hidden">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl space-y-4 animate-fade-in mx-4 max-h-[90vh] overflow-y-auto custom-scrollbar">
+      <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+        <h3 class="text-base font-bold text-slate-900 dark:text-white">Register Clinical Account</h3>
+        <button onclick="closeModal('modal-register')" class="text-slate-400 hover:text-slate-600">✕</button>
+      </div>
+
+      <form id="form-user-register" class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold mb-1">Full Name & Credentials</label>
+          <input id="reg-name-input" type="text" required placeholder="Dr. FirstName LastName, BAMS" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+        </div>
+
+        <div>
+          <label class="block font-semibold mb-1">Email Address</label>
+          <input id="reg-email-input" type="email" required placeholder="practitioner@hospital.org" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+        </div>
+
+        <div>
+          <label class="block font-semibold mb-1">Password (min 6 characters)</label>
+          <input id="reg-pwd-input" type="password" required minlength="6" placeholder="••••••••" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+        </div>
+
+        <div>
+          <label class="block font-semibold mb-1">Clinical Role</label>
+          <select id="reg-role-select" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+            <option value="ayush_practitioner">AYUSH Practitioner (Ayurveda / Siddha / Unani)</option>
+            <option value="doctor">Modern Medical Doctor (MBBS / MD)</option>
+            <option value="researcher">Clinical Researcher / Academician</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block font-semibold mb-1">Hospital or Clinic Name</label>
+          <input id="reg-hosp-input" type="text" required placeholder="All India Institute of Ayurveda" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+        </div>
+
+        <div>
+          <label class="block font-semibold mb-1">Registration / State License Number</label>
+          <input id="reg-license-input" type="text" placeholder="AYU-REG-XXXXX" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl font-bold text-white bg-sky-600 hover:bg-sky-700 shadow-sm transition-all text-xs">
+          Register & Create Account
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. FORGOT PASSWORD MODAL -->
+  <div id="modal-forgot-pw" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs hidden">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl space-y-4 animate-fade-in mx-4">
+      <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+        <h3 class="text-base font-bold text-slate-900 dark:text-white">Reset Account Password</h3>
+        <button onclick="closeModal('modal-forgot-pw')" class="text-slate-400 hover:text-slate-600">✕</button>
+      </div>
+
+      <div class="space-y-4 text-xs">
+        <div>
+          <label class="block font-semibold mb-1">Registered Email Address</label>
+          <input id="forgot-email-input" type="email" placeholder="user@ayushbridge.org" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+        </div>
+        <button onclick="requestResetTokenAction()" class="w-full py-2.5 rounded-xl font-bold text-white bg-sky-600 hover:bg-sky-700 transition-colors">
+          Generate Reset Token
+        </button>
+
+        <div id="forgot-reset-box" class="hidden space-y-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+          <div>
+            <label class="block font-semibold mb-1">Reset Verification Token</label>
+            <input id="reset-token-input" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 font-mono text-xs">
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">New Password (min 6 characters)</label>
+            <input id="reset-newpwd-input" type="password" minlength="6" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs">
+          </div>
+          <button onclick="submitNewPasswordAction()" class="w-full py-2.5 rounded-xl font-bold text-white bg-teal-600 hover:bg-teal-700 transition-colors">
+            Confirm Password Reset
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. ADD PATIENT MODAL -->
+  <div id="modal-add-patient" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs hidden">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl space-y-4 animate-fade-in mx-4">
+      <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+        <h3 class="text-base font-bold text-slate-900 dark:text-white">Register ABDM Patient</h3>
+        <button onclick="closeModal('modal-add-patient')" class="text-slate-400 hover:text-slate-600">✕</button>
+      </div>
+
+      <form onsubmit="handleCreatePatientSubmit(event)" class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold mb-1">Patient Full Name</label>
+          <input id="new-patient-name" type="text" required placeholder="e.g. Ramesh Kumar Patel" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold mb-1">Age</label>
+            <input id="new-patient-age" type="number" required min="1" max="120" value="45" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Gender</label>
+            <select id="new-patient-gender" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold mb-1">Blood Group</label>
+            <select id="new-patient-blood" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+              <option value="B+">B+</option>
+              <option value="O+">O+</option>
+              <option value="A+">A+</option>
+              <option value="AB+">AB+</option>
+              <option value="B-">B-</option>
+              <option value="O-">O-</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Contact Phone</label>
+            <input id="new-patient-contact" type="text" placeholder="+91-9876543210" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-semibold mb-1">Residential Address</label>
+          <input id="new-patient-address" type="text" placeholder="City, State" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl font-bold text-white bg-sky-600 hover:bg-sky-700 transition-colors text-xs">
+          Register Patient in ABDM System
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 5. PATIENT DETAIL MODAL -->
+  <div id="modal-patient-detail" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs hidden">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 max-w-xl w-full shadow-2xl space-y-4 animate-fade-in mx-4 max-h-[90vh] overflow-y-auto custom-scrollbar">
+      <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+        <h3 class="text-base font-bold text-slate-900 dark:text-white">Patient Clinical Dossier</h3>
+        <button onclick="closeModal('modal-patient-detail')" class="text-slate-400 hover:text-slate-600">✕</button>
+      </div>
+
+      <div id="patient-detail-content"></div>
+    </div>
+  </div>
+
+  <script>
+    async function requestResetTokenAction() {
+      const email = document.getElementById('forgot-email-input').value;
+      if (!email) { showToast('Please enter your email', 'warning'); return; }
+      try {
+        const res = await requestPasswordReset(email);
+        if (res.reset_token) {
+          document.getElementById('reset-token-input').value = res.reset_token;
+          document.getElementById('forgot-reset-box').classList.remove('hidden');
+          showToast('Reset token generated. Enter new password.');
+        } else {
+          showToast(res.message);
+        }
+      } catch (e) {
+        showToast(e.message, 'error');
+      }
+    }
+
+    async function submitNewPasswordAction() {
+      const token = document.getElementById('reset-token-input').value;
+      const pwd = document.getElementById('reset-newpwd-input').value;
+      try {
+        const res = await submitPasswordReset(token, pwd);
+        showToast(res.message);
+        closeModal('modal-forgot-pw');
+        openModal('modal-login');
+      } catch (e) {
+        showToast(e.message, 'error');
+      }
+    }
+  </script>
+
+  <!-- ======================================================= -->
+  <!-- FLOATING AI ASSISTANT WIDGET & EXPANDABLE DRAWER        -->
+  <!-- ======================================================= -->
+  <button id="btn-floating-ai" type="button" onclick="toggleFloatingAiWidget()" title="Open AYUSHBridge AI Assistant" class="fixed bottom-5 right-5 z-40 px-4 py-3 rounded-full bg-sky-600 hover:bg-sky-700 text-white shadow-xl flex items-center gap-2 text-xs font-bold transition-all">
+    <span class="text-sm">✦</span>
+    <span>AYUSHBridge AI</span>
+  </button>
+
+  <div id="floating-ai-widget" class="hidden fixed bottom-20 right-4 sm:right-5 z-40 w-[calc(100vw-2rem)] sm:w-[420px] h-[540px] max-h-[75vh] bg-white border border-slate-200 rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-fade-in">
+    <div class="px-4 py-3 bg-sky-700 text-white flex items-center justify-between">
+      <div>
+        <div class="text-xs font-bold flex items-center gap-1.5">
+          <span>✦</span> <span>AYUSHBridge AI Assistant</span>
+        </div>
+        <div id="floating-ai-context-badge" class="text-[10px] text-sky-100 font-mono">Context: dashboard</div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="btn-floating-voice-mode" type="button" onclick="toggleVoiceAssistantMode()" title="Toggle Voice Mode" class="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-semibold">🔇 Voice</button>
+        <button type="button" onclick="expandFloatingToFullView()" title="Open Full View" class="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-semibold">Expand ⤢</button>
+        <button type="button" onclick="toggleFloatingAiWidget(false)" title="Close" class="px-2 py-1 rounded-lg hover:bg-white/20 text-xs">✕</button>
+      </div>
+    </div>
+
+    <div id="floating-ai-thread" class="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-3 bg-slate-50/70">
+      <div class="p-3.5 rounded-2xl bg-white border border-slate-200 text-xs text-slate-600 space-y-2">
+        <div class="font-bold text-slate-900">How can I help you right now?</div>
+        <p class="text-[11px]">Ask about NAMASTE codes, ICD-11 TM2, FHIR R4, or say where you want to go.</p>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" onclick="submitAiQueryDirectly('Explain NAMASTE and ICD-11 TM2.', 'floating')" class="px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200 text-[11px] font-medium hover:bg-sky-100">NAMASTE & TM2</button>
+          <button type="button" onclick="submitAiQueryDirectly('Where can I see my previous mappings?', 'floating')" class="px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-200 text-[11px] font-medium hover:bg-teal-100">My Previous Mappings</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="p-3 bg-white border-t border-slate-200 flex items-center gap-2">
+      <input id="floating-ai-input" type="text" onkeydown="if(event.key === 'Enter') sendFloatingChatMessage()" placeholder="Ask AYUSHBridge anything..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs focus:ring-2 focus:ring-sky-500 focus:outline-none">
+      <button id="btn-floating-voice" type="button" onclick="toggleVoiceInput('floating-ai-input', 'btn-floating-voice', 'floating')" title="Speak your question" class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs">🎤</button>
+      <button id="btn-floating-ai-send" type="button" onclick="sendFloatingChatMessage()" class="px-3.5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold">Send</button>
+    </div>
+  </div>
+
+</body>
+</html>

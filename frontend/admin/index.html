@@ -1,0 +1,1702 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AYUSHBridge | Central Administration Dashboard</title>
+  
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              navy: '#142B4A',
+              navyDark: '#0D1E34',
+              navyLight: '#1E3A5F',
+              teal: '#16A6A1',
+              tealDark: '#0F7F7B',
+              tealLight: '#E6F7F7',
+              accent: '#EAF3FF',
+              bg: '#F5F7FB',
+              card: '#FFFFFF',
+              border: '#E2E8F0',
+              muted: '#64748B'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace']
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Chart.js CDN for interactive visual analytics -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Shared and Admin Styles -->
+  <link rel="stylesheet" href="/shared/styles.css">
+  
+  <!-- Modular Admin Scripts -->
+  <script src="/shared/api.js"></script>
+  <script src="/shared/auth.js"></script>
+  <script src="/admin-assets/users.js"></script>
+  <script src="/admin-assets/database.js"></script>
+  <script src="/admin-assets/ai-monitor.js"></script>
+  <script src="/admin-assets/analytics.js"></script>
+  <script src="/admin-assets/interactive-lab.js"></script>
+  <script src="/admin-assets/dashboard.js"></script>
+
+  <style>
+    body {
+      background-color: #F5F7FB;
+      color: #142B4A;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+    .nav-item-active {
+      background-color: #16A6A1 !important;
+      color: #FFFFFF !important;
+      font-weight: 600;
+      box-shadow: 0 4px 12px rgba(22, 166, 161, 0.25);
+    }
+    .nav-item-inactive {
+      color: #94A3B8;
+    }
+    .nav-item-inactive:hover {
+      background-color: rgba(255, 255, 255, 0.08);
+      color: #FFFFFF;
+    }
+    .stat-card {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 1rem;
+      padding: 1.25rem;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      transition: all 0.2s ease;
+    }
+    .stat-card:hover {
+      box-shadow: 0 6px 16px rgba(20, 43, 74, 0.08);
+      transform: translateY(-1px);
+    }
+  </style>
+</head>
+<body class="h-full flex flex-col font-sans antialiased selection:bg-brand-teal selection:text-white">
+
+  <!-- ======================================================= -->
+  <!-- 1. ADMIN AUTH OVERLAY (Shown only if login re-prompted) -->
+  <!-- ======================================================= -->
+  <div id="admin-auth-overlay" class="fixed inset-0 z-50 flex items-center justify-center bg-brand-navyDark/90 backdrop-blur-md p-4 hidden">
+    <div class="max-w-md w-full bg-white border border-brand-border rounded-3xl p-8 shadow-2xl space-y-6 animate-fade-in text-brand-navy">
+      <div class="text-center space-y-2">
+        <div class="w-16 h-16 rounded-2xl bg-brand-tealLight text-brand-teal border border-brand-teal/30 flex items-center justify-center font-bold text-3xl mx-auto shadow-sm">
+          🛡️
+        </div>
+        <h2 class="text-2xl font-extrabold tracking-tight text-brand-navy">AYUSHBridge Control Panel</h2>
+        <p class="text-xs text-brand-muted leading-relaxed">
+          Central Administration Dashboard for NAMASTE & WHO ICD-11 TM2. Authenticate with executive credentials to access platform controls.
+        </p>
+      </div>
+
+      <form onsubmit="handleAdminLoginSubmit(event)" class="space-y-4 text-xs">
+        <div>
+          <label class="block font-semibold text-brand-navy mb-1.5">Administrator Email / Username</label>
+          <input id="admin-login-id" type="text" required autocomplete="username" placeholder="admin@ayushbridge.org" class="w-full px-3.5 py-3 rounded-xl border border-brand-border bg-brand-bg text-brand-navy text-xs focus:ring-2 focus:ring-brand-teal focus:border-brand-teal focus:outline-none transition-all">
+        </div>
+
+        <div>
+          <label class="block font-semibold text-brand-navy mb-1.5">Password</label>
+          <input id="admin-login-pwd" type="password" required autocomplete="current-password" placeholder="••••••••" class="w-full px-3.5 py-3 rounded-xl border border-brand-border bg-brand-bg text-brand-navy text-xs focus:ring-2 focus:ring-brand-teal focus:border-brand-teal focus:outline-none transition-all">
+        </div>
+
+        <button type="submit" class="w-full py-3.5 rounded-xl font-bold text-white bg-brand-teal hover:bg-brand-tealDark shadow-md transition-all text-xs tracking-wide">
+          Sign In to Central Administration
+        </button>
+      </form>
+
+      <div class="pt-4 border-t border-brand-border text-center flex items-center justify-between text-xs">
+        <a href="/user" class="text-brand-teal font-medium hover:underline">← Open Clinical User Portal</a>
+        <span class="text-brand-muted font-mono text-[11px]">v2.1 Enterprise</span>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ======================================================= -->
+  <!-- 2. MAIN ADMIN APPLICATION SHELL                        -->
+  <!-- ======================================================= -->
+  <div id="admin-portal-shell" class="flex-1 flex flex-col h-screen overflow-hidden hidden">
+    
+    <!-- Top Navigation Bar -->
+    <header class="h-16 bg-white border-b border-brand-border px-6 flex items-center justify-between flex-shrink-0 z-20 shadow-xs">
+      
+      <!-- Left: Logo, Page Title & Sidebar Toggle -->
+      <div class="flex items-center gap-3">
+        <button onclick="toggleAdminSidebar()" class="lg:hidden p-2 rounded-xl text-brand-navy hover:bg-brand-bg transition-colors" title="Toggle Navigation Menu">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+
+        <div class="w-9 h-9 rounded-xl bg-brand-navy text-brand-teal font-black flex items-center justify-center text-base shadow-xs">
+          ⚖️
+        </div>
+
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-black text-brand-navy text-sm tracking-tight">AYUSHBridge</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-tealLight text-brand-teal border border-brand-teal/30 uppercase tracking-wider">SuperAdmin</span>
+          </div>
+          <p id="top-bar-view-title" class="text-[11px] text-brand-muted font-medium">Overview Dashboard</p>
+        </div>
+      </div>
+
+      <!-- Center: Global Filter / Quick Search -->
+      <div class="hidden md:flex items-center max-w-md w-full mx-6">
+        <div class="relative w-full">
+          <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-brand-muted">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          </span>
+          <input id="global-admin-search" type="text" oninput="handleGlobalAdminSearch(this.value)" placeholder="Global search across users, patients, mappings, logs..." class="w-full pl-10 pr-4 py-2 rounded-xl border border-brand-border bg-brand-bg text-brand-navy text-xs focus:ring-2 focus:ring-brand-teal focus:border-brand-teal focus:outline-none transition-all">
+        </div>
+      </div>
+
+      <!-- Right: Health Status, Notifications, Profile Dropdown -->
+      <div class="flex items-center gap-4">
+        
+        <!-- Live System Health Badge -->
+        <div class="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-semibold">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span>System Healthy</span>
+        </div>
+
+        <!-- Notification Bell with Count Badge -->
+        <button onclick="switchAdminView('notifications')" class="relative p-2 rounded-xl text-brand-navy hover:bg-brand-bg transition-colors" title="Notification Center">
+          <svg class="w-5 h-5 text-brand-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+          <span id="nav-notification-badge" class="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center">0</span>
+        </button>
+
+        <!-- Open Clinical User Portal Link -->
+        <a id="admin-open-user-portal-link" href="/user" target="_blank" class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-brand-teal bg-brand-tealLight hover:bg-brand-teal/20 transition-all border border-brand-teal/20">
+          <span>🌿 User Portal</span>
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+        </a>
+
+        <!-- Admin Profile Pill -->
+        <div class="flex items-center gap-2 pl-2 border-l border-brand-border">
+          <div onclick="switchAdminView('profile')" class="cursor-pointer flex items-center gap-2">
+            <div class="w-8 h-8 rounded-full bg-brand-navy text-white flex items-center justify-center font-bold text-xs shadow-xs">
+              AD
+            </div>
+            <div class="hidden xl:block text-left">
+              <div id="admin-user-name" class="text-xs font-bold text-brand-navy leading-tight">Administrator</div>
+              <div class="text-[10px] text-brand-teal font-semibold">SuperAdmin</div>
+            </div>
+          </div>
+          
+          <button onclick="handleAdminLogoutAction()" class="p-1.5 rounded-lg text-brand-muted hover:text-rose-600 hover:bg-rose-50 transition-colors" title="Sign Out">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+          </button>
+        </div>
+
+      </div>
+
+    </header>
+
+
+    <!-- Admin Body with Fixed Sidebar & Main Canvas -->
+    <div class="flex-1 flex overflow-hidden">
+      
+      <!-- ======================================================= -->
+      <!-- SIDEBAR NAVIGATION (15 Standard Sections)              -->
+      <!-- ======================================================= -->
+      <aside id="admin-sidebar" class="w-64 bg-brand-navyDark border-r border-brand-navy text-slate-300 flex flex-col flex-shrink-0 select-none p-3 space-y-4 overflow-y-auto custom-scroll transition-all duration-300 z-30">
+        
+        <!-- Navigation Section 1: Core Operations -->
+        <div class="space-y-1">
+          <div class="text-[9px] font-bold text-slate-400 uppercase tracking-wider px-3 pb-1">Core Governance</div>
+
+          <!-- 1. Overview -->
+          <button onclick="switchAdminView('overview')" id="admin-nav-overview" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-medium text-xs transition-all text-left nav-item-active">
+            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+            <span>1. Overview Dashboard</span>
+          </button>
+
+          <!-- 2. User Management -->
+          <button onclick="switchAdminView('users')" id="admin-nav-users" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-medium text-xs transition-all text-left nav-item-inactive">
+            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+            <span>2. User Management</span>
+          </button>
+
+          <!-- 3. Patient Management -->
+          <button onclick="switchAdminView('patients')" id="admin-nav-patients" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-medium text-xs transition-all text-left nav-item-inactive">
+            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 11V7"/></svg>
+            <span>3. Patient Management</span>
+          </button>
+
+          <!-- 4. Terminology Mapping -->
+          <button onclick="switchAdminView('mappings')" id="admin-nav-mappings" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-medium text-xs transition-all text-left nav-item-inactive">
+            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+            <span>4. Terminology Mapping</span>
+          </button>
+
+          <!-- 5. AI Chatbot Monitoring -->
+          <button onclick="switchAdminView('ai-monitor')" id="admin-nav-ai-monitor" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-medium text-xs transition-all text-left nav-item-inactive">
+            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+            <span>5. AI Chatbot Monitoring</span>
+          </button>
+        </div>
+
+        <!-- Navigation Section 2: Data & Logs -->
+        <div class="space-y-1">
+          <div class="text-[9px] font-bold text-slate-400 uppercase tracking-wider px-3 pb-1">Data & Audit</div>
+
+          <!-- 6. Database Management -->
+          <button onclick="switchAdminView('database')" id="admin-nav-database" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-medium text-xs transition-all text-left nav-item-inactive">
+            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"/></svg>
+            <span>6. Database Management</span>
+          </button>
+
+          <!-- 7. Activity Logs -->
+          <button onclick="switchAdminView('activity-logs')" id="admin-nav-activity-logs" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-medium text-xs transition-all text-left nav-item-inactive">
+            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
+            <span>7. Activity & Audit Logs</span>
+          </button>
+
+          <!-- 8. Security & Access Control -->
+          <button onclick="switchAdminView('security')" id="admin-nav-security" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-medium text-xs transition-all text-left nav-item-inactive">
+            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+            <span>8. Security & RBAC</span>
+          </button>
+
+          <!-- 9. API Monitoring -->
+          <button onclick="switchAdminView('api-monitoring')" id="admin-nav-api-monitoring" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-medium text-xs transition-all text-left nav-item-inactive">
+            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            <span>9. API Monitoring</span>
+          </button>
+
+          <!-- 10. Analytics & Reports -->
+          <button onclick="switchAdminView('analytics')" id="admin-nav-analytics" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-medium text-xs transition-all text-left nav-item-inactive">
+            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+            <span>10. Analytics & Reports</span>
+          </button>
+        </div>
+
+        <!-- Navigation Section 3: System Administration -->
+        <div class="space-y-1">
+          <div class="text-[9px] font-bold text-slate-400 uppercase tracking-wider px-3 pb-1">System Administration</div>
+
+          <!-- 11. Notifications -->
+          <button onclick="switchAdminView('notifications')" id="admin-nav-notifications" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium text-xs transition-all text-left nav-item-inactive">
+            <div class="flex items-center gap-2.5">
+              <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+              <span>11. Notifications</span>
+            </div>
+            <span id="sidebar-notification-count" class="px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[9px] font-bold">0</span>
+          </button>
+
+          <!-- 12. System Settings -->
+          <button onclick="switchAdminView('settings')" id="admin-nav-settings" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-medium text-xs transition-all text-left nav-item-inactive">
+            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+            <span>12. System Settings</span>
+          </button>
+
+          <!-- 13. Backup & Recovery -->
+          <button onclick="switchAdminView('backup')" id="admin-nav-backup" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-medium text-xs transition-all text-left nav-item-inactive">
+            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2"/></svg>
+            <span>13. Backup & Recovery</span>
+          </button>
+
+          <!-- 14. Admin Profile -->
+          <button onclick="switchAdminView('profile')" id="admin-nav-profile" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-medium text-xs transition-all text-left nav-item-inactive">
+            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span>14. Admin Profile</span>
+          </button>
+
+          <!-- 15. Logout -->
+          <button onclick="handleAdminLogoutAction()" id="admin-nav-logout" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-medium text-xs text-rose-400 hover:text-rose-300 hover:bg-rose-950/30 transition-all text-left">
+            <svg class="w-4 h-4 flex-shrink-0 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+            <span>15. Sign Out</span>
+          </button>
+        </div>
+
+        <!-- Sidebar Footer Status -->
+        <div class="mt-auto pt-4 border-t border-brand-navy/60 text-[10px] text-slate-400 text-center space-y-1">
+          <div>Engine: <span class="text-brand-teal font-semibold">FastAPI + FTS5</span></div>
+          <div>Dual DB: <span class="text-amber-400 font-mono">SQLite + Atlas</span></div>
+        </div>
+
+      </aside>
+
+
+      <!-- ======================================================= -->
+      <!-- MAIN CANVAS CONTAINER (Hosts all 15 Admin Views)        -->
+      <!-- ======================================================= -->
+      <main class="flex-1 overflow-y-auto p-6 lg:p-8 custom-scroll bg-brand-bg text-brand-navy">
+
+        <!-- ===================================================== -->
+        <!-- VIEW 1: OVERVIEW DASHBOARD                           -->
+        <!-- ===================================================== -->
+        <section id="admin-view-overview" class="space-y-6">
+          
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 class="text-2xl font-black text-brand-navy tracking-tight">System Telemetry & Platform Overview</h2>
+              <p class="text-xs text-brand-muted">Aggregated real-time metrics retrieved directly from clinical and administrative stores</p>
+            </div>
+            
+            <div class="flex items-center gap-2">
+              <button onclick="loadAdminDashboard()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-brand-navy bg-white hover:bg-brand-bg border border-brand-border transition-all shadow-xs flex items-center gap-1.5">
+                <span>Refresh Live Telemetry ↻</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Top Row 8 Metric Cards -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
+            
+            <div class="stat-card">
+              <span class="text-[10px] uppercase font-bold text-brand-muted">Total Users</span>
+              <div id="admin-stat-users" class="text-2xl font-black text-brand-navy">-</div>
+              <div class="text-[10px] text-emerald-600 font-semibold"><span id="admin-stat-active-users">-</span> active</div>
+            </div>
+
+            <div class="stat-card">
+              <span class="text-[10px] uppercase font-bold text-brand-muted">Active / Inactive Users</span>
+              <div class="flex items-baseline gap-2">
+                <div id="admin-stat-active-card" class="text-2xl font-black text-emerald-600">-</div>
+                <span class="text-xs text-brand-muted">/ <strong id="admin-stat-inactive-card" class="text-rose-600">-</strong> inactive</span>
+              </div>
+              <div class="text-[10px] text-brand-muted font-mono">Account Status Split</div>
+            </div>
+
+            <div class="stat-card">
+              <span class="text-[10px] uppercase font-bold text-brand-muted">Total Patients</span>
+              <div id="admin-stat-patients" class="text-2xl font-black text-brand-teal">-</div>
+              <div class="text-[10px] text-brand-muted font-mono">ABHA Registered</div>
+            </div>
+
+            <div class="stat-card">
+              <span class="text-[10px] uppercase font-bold text-brand-muted">Mappings</span>
+              <div id="admin-stat-mappings" class="text-2xl font-black text-indigo-600">-</div>
+              <div class="text-[10px] text-emerald-600 font-mono"><span id="admin-stat-verified">-</span> verified</div>
+            </div>
+
+            <div class="stat-card">
+              <span class="text-[10px] uppercase font-bold text-brand-muted">AI Chats</span>
+              <div id="admin-stat-chat-queries" class="text-2xl font-black text-amber-600">-</div>
+              <div class="text-[10px] text-brand-muted font-mono">Grounded turns</div>
+            </div>
+
+            <div class="stat-card">
+              <span class="text-[10px] uppercase font-bold text-brand-muted">API Requests</span>
+              <div id="admin-stat-api-requests" class="text-2xl font-black text-sky-600">-</div>
+              <div class="text-[10px] text-emerald-600 font-mono">99.7% Health</div>
+            </div>
+
+            <div class="stat-card">
+              <span class="text-[10px] uppercase font-bold text-brand-muted">Failed Logins</span>
+              <div id="admin-stat-failed-logins" class="text-2xl font-black text-rose-600">0</div>
+              <div class="text-[10px] text-brand-muted font-mono">Protected Policy</div>
+            </div>
+
+            <div class="stat-card">
+              <span class="text-[10px] uppercase font-bold text-brand-muted">System Errors</span>
+              <div id="admin-stat-system-errors" class="text-2xl font-black text-slate-700">0</div>
+              <div class="text-[10px] text-emerald-600 font-mono">Zero Crash</div>
+            </div>
+
+          </div>
+
+          <!-- Interactive System Filter Toolbar -->
+          <div class="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-white border border-brand-border shadow-xs">
+            <div class="flex items-center gap-2 text-xs">
+              <span class="text-[11px] font-bold text-brand-navy uppercase tracking-wider">Traditional Medicine Filter:</span>
+              <div class="flex items-center gap-1.5 bg-brand-bg p-1 rounded-xl border border-brand-border">
+                <button id="overview-filter-all" onclick="filterOverviewBySystem('all')" class="px-3 py-1 rounded-lg text-xs font-bold text-white bg-brand-teal shadow-xs transition-all">All Systems (7,358)</button>
+                <button id="overview-filter-ayurveda" onclick="filterOverviewBySystem('ayurveda')" class="px-3 py-1 rounded-lg text-xs font-medium text-brand-muted hover:text-brand-navy hover:bg-white transition-all">Ayurveda (2,910)</button>
+                <button id="overview-filter-siddha" onclick="filterOverviewBySystem('siddha')" class="px-3 py-1 rounded-lg text-xs font-medium text-brand-muted hover:text-brand-navy hover:bg-white transition-all">Siddha (1,926)</button>
+                <button id="overview-filter-unani" onclick="filterOverviewBySystem('unani')" class="px-3 py-1 rounded-lg text-xs font-medium text-brand-muted hover:text-brand-navy hover:bg-white transition-all">Unani (2,522)</button>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] text-brand-muted">WHO ICD-11 Chapter 26 TM2: <strong class="text-brand-navy font-mono">1,120 Concepts</strong></span>
+            </div>
+          </div>
+
+          <!-- 4 Interactive Chart.js Visualizations Grid -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            
+            <!-- A. User & Role Growth Chart -->
+            <div class="bg-white border border-brand-border rounded-2xl p-5 shadow-xs space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="text-sm font-bold text-brand-navy">User & Clinician Analytics</h3>
+                  <p class="text-[11px] text-brand-muted">Role breakdown across doctors, AYUSH practitioners, and researchers</p>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-accent text-brand-navy font-mono">ROLE AUDIT</span>
+              </div>
+              <div class="h-64 relative">
+                <canvas id="chart-user-roles"></canvas>
+              </div>
+            </div>
+
+            <!-- B. Terminology Mapping Quality Chart -->
+            <div class="bg-white border border-brand-border rounded-2xl p-5 shadow-xs space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="text-sm font-bold text-brand-navy">Terminology Mapping Verification Pipeline</h3>
+                  <p class="text-[11px] text-brand-muted">Human-in-the-loop decisions (Approved, Pending Review, Rejected)</p>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 font-mono">STANDARDS</span>
+              </div>
+              <div class="h-64 relative">
+                <canvas id="chart-mapping-quality"></canvas>
+              </div>
+            </div>
+
+            <!-- C. AI Chatbot Telemetry Trends Chart -->
+            <div class="bg-white border border-brand-border rounded-2xl p-5 shadow-xs space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="text-sm font-bold text-brand-navy">AI Clinical Assistant Daily Activity</h3>
+                  <p class="text-[11px] text-brand-muted">Daily query volumes and zero-hallucination grounded responses</p>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 font-mono">TELEMETRY</span>
+              </div>
+              <div class="h-64 relative">
+                <canvas id="chart-chatbot-trends"></canvas>
+              </div>
+            </div>
+
+            <!-- D. System Monitoring & Latency Chart -->
+            <div class="bg-white border border-brand-border rounded-2xl p-5 shadow-xs space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="text-sm font-bold text-brand-navy">API Route Latency & Health Distribution</h3>
+                  <p class="text-[11px] text-brand-muted">Response times across core endpoints (in milliseconds)</p>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-teal-700 font-mono">PERFORMANCE</span>
+              </div>
+              <div class="h-64 relative">
+                <canvas id="chart-api-latency"></canvas>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Recent Platform Activity Feed -->
+          <div class="bg-white border border-brand-border rounded-2xl p-6 shadow-xs space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-brand-navy">Recent Platform Administrative Events</h3>
+              <button onclick="switchAdminView('activity-logs')" class="text-xs text-brand-teal font-semibold hover:underline">View All Audit Trails →</button>
+            </div>
+            <div id="admin-recent-audit-list" class="divide-y divide-brand-border"></div>
+          </div>
+
+        </section>
+
+
+        <!-- ===================================================== -->
+        <!-- VIEW 2: USER MANAGEMENT                              -->
+        <!-- ===================================================== -->
+        <section id="admin-view-users" class="hidden space-y-4">
+          <div class="bg-white border border-brand-border rounded-2xl p-5 shadow-xs flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 class="text-lg font-bold text-brand-navy">Registered Users & Role Access Control</h2>
+              <p class="text-xs text-brand-muted" id="admin-users-total-count">Loading user directory...</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="admin-user-search" type="text" oninput="onAdminUserSearchInput()" placeholder="Search users by name, email..." class="px-3.5 py-2 rounded-xl border border-brand-border bg-brand-bg text-xs text-brand-navy focus:outline-none focus:ring-2 focus:ring-brand-teal">
+              
+              <select id="admin-user-role-filter" onchange="loadAdminUsers(1)" class="px-3 py-2 rounded-xl border border-brand-border bg-brand-bg text-xs text-brand-navy cursor-pointer">
+                <option value="all">All Roles</option>
+                <option value="admin">Administrator</option>
+                <option value="doctor">Doctor</option>
+                <option value="ayush_practitioner">AYUSH Practitioner</option>
+                <option value="terminology_expert">Terminology Expert</option>
+                <option value="researcher">Researcher</option>
+              </select>
+
+              <select id="admin-user-status-filter" onchange="loadAdminUsers(1)" class="px-3 py-2 rounded-xl border border-brand-border bg-brand-bg text-xs text-brand-navy cursor-pointer">
+                <option value="all">All Status</option>
+                <option value="active">Active Only</option>
+                <option value="deactivated">Suspended Only</option>
+              </select>
+
+              <button onclick="exportReportCsv('users')" class="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-brand-teal hover:bg-brand-tealDark transition-all flex items-center gap-1.5 shadow-xs">
+                <span>Export CSV ⤓</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-white border border-brand-border rounded-2xl overflow-hidden shadow-xs">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-brand-border bg-brand-bg text-[11px] font-bold text-brand-muted uppercase tracking-wider">
+                    <th class="p-3.5">User & Email</th>
+                    <th class="p-3.5">Role</th>
+                    <th class="p-3.5">Hospital / Facility</th>
+                    <th class="p-3.5">Activity</th>
+                    <th class="p-3.5">Status</th>
+                    <th class="p-3.5">Registered</th>
+                    <th class="p-3.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-users-table-body" class="divide-y divide-brand-border"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="admin-users-pagination" class="flex justify-end pt-2"></div>
+        </section>
+
+
+        <!-- ===================================================== -->
+        <!-- VIEW 3: PATIENT MANAGEMENT                           -->
+        <!-- ===================================================== -->
+        <section id="admin-view-patients" class="hidden space-y-4">
+          <div class="bg-white border border-brand-border rounded-2xl p-5 shadow-xs flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 class="text-lg font-bold text-brand-navy">Authorized Patient Management & Longitudinal EHR</h2>
+              <p class="text-xs text-brand-muted" id="admin-patients-total-count">Loading patient registry with ABDM ABHA encryption...</p>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <input id="admin-patient-search" type="text" oninput="onAdminPatientSearchInput()" placeholder="Search by name, ABHA ID..." class="px-3.5 py-2 rounded-xl border border-brand-border bg-brand-bg text-xs text-brand-navy focus:outline-none focus:ring-2 focus:ring-brand-teal">
+              
+              <button onclick="exportReportCsv('patients')" class="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-brand-teal hover:bg-brand-tealDark transition-all flex items-center gap-1.5 shadow-xs">
+                <span>Export Patients CSV ⤓</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-white border border-brand-border rounded-2xl overflow-hidden shadow-xs">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-brand-border bg-brand-bg text-[11px] font-bold text-brand-muted uppercase tracking-wider">
+                    <th class="p-3.5">Patient Details</th>
+                    <th class="p-3.5">ABHA ID (Protected)</th>
+                    <th class="p-3.5">Demographics</th>
+                    <th class="p-3.5">Blood Group</th>
+                    <th class="p-3.5">Consultations</th>
+                    <th class="p-3.5">Registration Date</th>
+                    <th class="p-3.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-patients-table-body" class="divide-y divide-brand-border"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="admin-patients-pagination" class="flex justify-end pt-2"></div>
+        </section>
+
+
+        <!-- ===================================================== -->
+        <!-- VIEW 4: TERMINOLOGY MAPPING                          -->
+        <!-- ===================================================== -->
+        <section id="admin-view-mappings" class="hidden space-y-4">
+          <div class="bg-white border border-brand-border rounded-2xl p-5 shadow-xs flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 class="text-lg font-bold text-brand-navy">NAMASTE & WHO ICD-11 TM2 Harmonized Crosswalks</h2>
+              <p class="text-xs text-brand-muted" id="admin-mappings-total-count">Interactive Terminology Governance and Dual-Coding Crosswalk Directory</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="admin-mapping-search" type="text" oninput="onAdminMappingSearchInput()" placeholder="Search term or code..." class="px-3.5 py-2 rounded-xl border border-brand-border bg-brand-bg text-xs text-brand-navy focus:outline-none focus:ring-2 focus:ring-brand-teal">
+              
+              <select id="admin-mapping-system-filter" onchange="loadAllMappings(1)" class="px-3 py-2 rounded-xl border border-brand-border bg-brand-bg text-xs text-brand-navy cursor-pointer">
+                <option value="all">All Systems</option>
+                <option value="ayurveda">Ayurveda</option>
+                <option value="siddha">Siddha</option>
+                <option value="unani">Unani</option>
+              </select>
+
+              <select id="admin-mapping-status-filter" onchange="loadAllMappings(1)" class="px-3 py-2 rounded-xl border border-brand-border bg-brand-bg text-xs text-brand-navy cursor-pointer">
+                <option value="all">All Statuses</option>
+                <option value="approved">Approved</option>
+                <option value="pending">Pending Review</option>
+                <option value="under_review">Under Review</option>
+                <option value="rejected">Rejected</option>
+              </select>
+
+              <button type="button" onclick="loadMappingQualityPanel()" class="px-3 py-2 rounded-xl text-xs font-bold text-brand-navy bg-brand-bg hover:bg-brand-accent border border-brand-border transition-all shadow-xs">
+                Quality &amp; Coverage 📊
+              </button>
+              <button type="button" onclick="loadDuplicateMappingsPanel()" class="px-3 py-2 rounded-xl text-xs font-bold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 transition-all shadow-xs">
+                Check Duplicates 🔍
+              </button>
+              <button onclick="exportReportCsv('mappings')" class="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-brand-teal hover:bg-brand-tealDark transition-all flex items-center gap-1.5 shadow-xs">
+                <span>Export Mappings CSV ⤓</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="admin-mapping-governance-panel" class="hidden bg-white border border-brand-border rounded-2xl p-5 shadow-xs space-y-3"></div>
+
+          <div class="bg-white border border-brand-border rounded-2xl overflow-hidden shadow-xs">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-brand-border bg-brand-bg text-[11px] font-bold text-brand-muted uppercase tracking-wider">
+                    <th class="p-3.5">ID</th>
+                    <th class="p-3.5">System</th>
+                    <th class="p-3.5">Source NAMASTE Concept</th>
+                    <th class="p-3.5">Target ICD-11 TM2</th>
+                    <th class="p-3.5">Biomedical MMS</th>
+                    <th class="p-3.5">Confidence</th>
+                    <th class="p-3.5">Status</th>
+                    <th class="p-3.5 text-right">Decision</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-mappings-table-body" class="divide-y divide-brand-border"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="admin-mappings-pagination" class="flex justify-end pt-2"></div>
+        </section>
+
+
+        <!-- ===================================================== -->
+        <!-- VIEW 5: AI CHATBOT MONITORING                        -->
+        <!-- ===================================================== -->
+        <section id="admin-view-ai-monitor" class="hidden space-y-6">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-xl font-bold text-brand-navy">AI Clinical Assistant Telemetry & Grounding Monitor</h2>
+              <p class="text-xs text-brand-muted">Strict zero-hallucination grounded retrieval telemetry stored in <code class="font-mono text-brand-teal">ai_chat_logs</code></p>
+            </div>
+            <button onclick="initAiMonitoring()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-brand-navy bg-white hover:bg-brand-bg border border-brand-border transition-colors shadow-xs">
+              Refresh Telemetry ↻
+            </button>
+          </div>
+
+          <!-- Telemetry Metric Cards -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div class="stat-card">
+              <span class="text-[10px] uppercase font-bold text-brand-muted">Total Queries</span>
+              <div id="ai-metric-total-queries" class="text-2xl font-black text-brand-navy">-</div>
+            </div>
+            <div class="stat-card">
+              <span class="text-[10px] uppercase font-bold text-brand-muted">Grounding Success Rate</span>
+              <div id="ai-metric-success-rate" class="text-2xl font-black text-emerald-600">-</div>
+            </div>
+            <div class="stat-card">
+              <span class="text-[10px] uppercase font-bold text-brand-muted">Average Latency</span>
+              <div id="ai-metric-avg-time" class="text-2xl font-black text-sky-600">-</div>
+            </div>
+            <div class="stat-card">
+              <span class="text-[10px] uppercase font-bold text-brand-muted">Zero Concept Matches</span>
+              <div id="ai-metric-no-match" class="text-2xl font-black text-amber-600">-</div>
+            </div>
+          </div>
+
+          <!-- Daily Usage, Top Questions & Top Concepts Grid -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <div class="bg-white border border-brand-border rounded-2xl p-5 shadow-xs space-y-3">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-brand-navy">Daily Query Usage Trend</h3>
+              <table class="w-full text-left text-xs">
+                <thead>
+                  <tr class="border-b border-brand-border text-[10px] text-brand-muted uppercase font-mono">
+                    <th class="p-2">Date</th>
+                    <th class="p-2 text-right">Queries</th>
+                    <th class="p-2 text-right">Latency</th>
+                  </tr>
+                </thead>
+                <tbody id="ai-daily-usage-tbody" class="divide-y divide-brand-border"></tbody>
+              </table>
+            </div>
+
+            <div class="bg-white border border-brand-border rounded-2xl p-5 shadow-xs space-y-3">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-brand-navy">Top Inquired Prompts</h3>
+              <div id="ai-top-questions-list" class="space-y-2"></div>
+            </div>
+
+            <div class="bg-white border border-brand-border rounded-2xl p-5 shadow-xs space-y-3">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-brand-navy">Top Retrieved Concepts</h3>
+              <div id="ai-top-concepts-list" class="space-y-2"></div>
+            </div>
+
+          </div>
+
+          <!-- Chat Logs Inspector Table -->
+          <div class="bg-white border border-brand-border rounded-2xl p-5 shadow-xs space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-bold text-brand-navy">Audit-Level Chat Logs Inspector</h3>
+                <span class="text-xs text-brand-muted" id="ai-chat-logs-total-count">Loading logs...</span>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <input id="ai-logs-search" type="text" oninput="onAiLogsSearchInput()" placeholder="Search prompt or response..." class="px-3.5 py-1.5 rounded-xl border border-brand-border bg-brand-bg text-xs text-brand-navy focus:outline-none">
+                <select id="ai-logs-status-filter" onchange="loadAiChatLogs(1)" class="px-3 py-1.5 rounded-xl border border-brand-border bg-brand-bg text-xs text-brand-navy cursor-pointer">
+                  <option value="all">All Status</option>
+                  <option value="success">Success</option>
+                  <option value="no_match">No Match</option>
+                  <option value="error">Error</option>
+                </select>
+                <button onclick="exportReportCsv('ai_chats')" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-brand-teal bg-brand-tealLight border border-brand-teal/20">
+                  Export CSV
+                </button>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto rounded-xl border border-brand-border">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-brand-border bg-brand-bg text-[11px] font-bold text-brand-muted uppercase tracking-wider">
+                    <th class="p-3">Log ID</th>
+                    <th class="p-3">User ID & Name</th>
+                    <th class="p-3">Prompt</th>
+                    <th class="p-3">Retrieved Concepts</th>
+                    <th class="p-3">Status</th>
+                    <th class="p-3">Timestamp</th>
+                    <th class="p-3">Latency</th>
+                    <th class="p-3 text-right">Inspect</th>
+                  </tr>
+                </thead>
+                <tbody id="ai-chat-logs-tbody" class="divide-y divide-brand-border text-xs"></tbody>
+              </table>
+            </div>
+
+            <div id="ai-chat-logs-pagination" class="flex justify-end pt-2"></div>
+          </div>
+        </section>
+
+
+        <!-- ===================================================== -->
+        <!-- VIEW 6: DATABASE MANAGEMENT                          -->
+        <!-- ===================================================== -->
+        <section id="admin-view-database" class="hidden space-y-6">
+          
+          <div class="bg-white border border-brand-border rounded-2xl p-5 shadow-xs space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-lg font-bold text-brand-navy">Dual Database Architecture & Explorer</h2>
+                <p class="text-xs text-brand-muted">Primary SQLite Relational & Multilingual FTS5 Engine + MongoDB Atlas Document Store</p>
+              </div>
+
+              <!-- Database Tabs -->
+              <div class="flex items-center gap-2">
+                <button id="db-tab-sqlite-btn" onclick="switchDatabaseTab('sqlite')" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-brand-teal shadow-xs transition-all">
+                  📁 SQLite Tables (<span id="db-sqlite-table-count">17</span>)
+                </button>
+                <button id="db-tab-mongodb-btn" onclick="switchDatabaseTab('mongodb')" class="px-4 py-2 rounded-xl text-xs font-bold text-brand-navy bg-brand-bg hover:bg-brand-accent transition-all">
+                  🍃 MongoDB Collections (Atlas)
+                </button>
+                <button id="db-tab-sqlstudio-btn" onclick="switchDatabaseTab('sqlstudio')" class="px-4 py-2 rounded-xl text-xs font-bold text-brand-navy bg-brand-bg hover:bg-brand-accent transition-all">
+                  ⚡ Safe SQL Studio
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 1: SQLite Explorer -->
+          <div id="db-pane-sqlite" class="space-y-4">
+            <div class="bg-white border border-brand-border rounded-2xl p-5 shadow-xs space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2">
+                  <select id="admin-db-table-select" onchange="onDbTableSelected(this.value)" class="px-3.5 py-2 rounded-xl border border-brand-border bg-brand-bg text-xs font-mono text-brand-navy cursor-pointer"></select>
+                  <input id="admin-db-search-input" type="text" oninput="onDbSearchInput()" placeholder="Search records in table..." class="px-3.5 py-2 rounded-xl border border-brand-border bg-brand-bg text-xs text-brand-navy focus:outline-none">
+                  <span id="admin-db-records-count" class="text-[11px] font-mono text-brand-muted px-2"></span>
+                </div>
+
+                <div class="flex items-center gap-2">
+                  <button onclick="exportDbTable('csv')" class="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 transition-colors shadow-xs">
+                    Export Table CSV
+                  </button>
+                  <button onclick="exportDbTable('json')" class="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-sky-600 hover:bg-sky-500 transition-colors shadow-xs">
+                    Export JSON
+                  </button>
+                </div>
+              </div>
+
+              <!-- Badges of all tables -->
+              <div id="admin-db-tables-summary" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2 pt-2 border-t border-brand-border"></div>
+            </div>
+
+            <!-- Table View Container -->
+            <div class="bg-white border border-brand-border rounded-2xl overflow-hidden shadow-xs">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead id="admin-db-thead" class="bg-brand-bg border-b border-brand-border text-brand-muted uppercase font-bold"></thead>
+                  <tbody id="admin-db-tbody" class="divide-y divide-brand-border"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div id="admin-db-pagination" class="flex justify-end pt-2"></div>
+          </div>
+
+          <!-- TAB 2: MongoDB Atlas Explorer -->
+          <div id="db-pane-mongodb" class="hidden space-y-4">
+            <div class="bg-white border border-brand-border rounded-2xl p-5 shadow-xs space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 class="text-sm font-bold text-brand-navy flex items-center gap-2">
+                    <span>🍃 MongoDB Atlas Document Explorer</span>
+                    <span class="text-[10px] text-brand-teal font-mono">(Database: ayushbridge_access_ai_db)</span>
+                  </h3>
+                  <p class="text-xs text-brand-muted">Semi-structured access emails and persistent multi-turn conversational records</p>
+                </div>
+
+                <div class="flex items-center gap-2">
+                  <button onclick="simulateMongoAccessEmail()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-brand-teal hover:bg-brand-tealDark transition-colors">
+                    + Simulate Access Email
+                  </button>
+                  <button onclick="loadMongoDbCollectionData()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-brand-navy bg-brand-bg hover:bg-brand-border transition-colors">
+                    Refresh Documents ↻
+                  </button>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-brand-border">
+                <div class="flex items-center gap-2">
+                  <button id="mongo-tab-emails-btn" onclick="switchMongoTab('access_emails')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-white bg-brand-teal shadow-xs">
+                    📨 Access Mails Collection
+                  </button>
+                  <button id="mongo-tab-chats-btn" onclick="switchMongoTab('ai_assistant_chats')" class="px-3.5 py-1.5 rounded-xl text-xs font-medium text-brand-navy bg-brand-bg hover:bg-brand-accent">
+                    🤖 AI Assistant Chats Collection
+                  </button>
+                </div>
+
+                <div class="flex items-center gap-2">
+                  <span id="mongo-docs-count-badge" class="text-[10px] font-mono text-brand-muted">Loading collection stats...</span>
+                  <input id="mongo-search-input" type="text" oninput="loadMongoDbCollectionData()" placeholder="Filter MongoDB documents..." class="px-3.5 py-1.5 rounded-xl border border-brand-border bg-brand-bg text-xs text-brand-navy focus:outline-none">
+                </div>
+              </div>
+
+              <div id="mongo-docs-container" class="rounded-xl border border-brand-border bg-brand-bg p-4 min-h-[160px] overflow-hidden">
+                <div class="p-8 text-center text-xs text-brand-muted">Loading MongoDB documents...</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: Safe SQL Studio -->
+          <div id="db-pane-sqlstudio" class="hidden space-y-4">
+            <div class="bg-white border border-brand-border rounded-2xl p-6 shadow-xs space-y-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="text-sm font-bold text-brand-navy">⚡ Safe Read-Only SQL Studio</h3>
+                  <p class="text-xs text-brand-muted">Execute analytical queries against <code class="font-mono text-brand-teal">ayushbridge.db</code></p>
+                </div>
+                <div id="admin-sql-meta-badge"></div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                <span class="text-[10px] font-bold uppercase text-brand-muted">Quick Queries:</span>
+                <button onclick="setQuickSqlQuery('morbidities_by_system')" class="px-2.5 py-1 rounded-lg text-xs font-mono bg-brand-bg text-brand-navy border border-brand-border hover:bg-brand-accent">Top Morbidities</button>
+                <button onclick="setQuickSqlQuery('top_user_activities')" class="px-2.5 py-1 rounded-lg text-xs font-mono bg-brand-bg text-brand-navy border border-brand-border hover:bg-brand-accent">User Activities</button>
+                <button onclick="setQuickSqlQuery('recent_ai_telemetry')" class="px-2.5 py-1 rounded-lg text-xs font-mono bg-brand-bg text-brand-navy border border-brand-border hover:bg-brand-accent">AI Telemetry</button>
+                <button onclick="setQuickSqlQuery('unverified_mappings')" class="px-2.5 py-1 rounded-lg text-xs font-mono bg-brand-bg text-brand-navy border border-brand-border hover:bg-brand-accent">Unverified Mappings</button>
+                <button onclick="setQuickSqlQuery('abha_patients')" class="px-2.5 py-1 rounded-lg text-xs font-mono bg-brand-bg text-brand-navy border border-brand-border hover:bg-brand-accent">ABHA Patients</button>
+              </div>
+
+              <div class="space-y-2">
+                <textarea id="admin-sql-input" rows="4" placeholder="SELECT system, COUNT(*) FROM ayush_codes GROUP BY system;" class="w-full p-3.5 rounded-xl border border-brand-border bg-brand-navyDark font-mono text-xs text-brand-tealLight focus:ring-2 focus:ring-brand-teal focus:outline-none"></textarea>
+                
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] text-brand-muted">Destructive statements (DROP/DELETE/UPDATE) are protected.</span>
+                  <button onclick="runSqlQuery()" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-brand-teal hover:bg-brand-tealDark shadow-xs transition-all">
+                    Run Query ▶
+                  </button>
+                </div>
+              </div>
+
+              <div id="admin-sql-error" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-mono"></div>
+
+              <div id="admin-sql-output-container" class="rounded-xl border border-brand-border bg-white min-h-[120px] overflow-hidden">
+                <div class="p-8 text-center text-xs text-brand-muted">Query results will be displayed here in tabular format.</div>
+              </div>
+            </div>
+          </div>
+
+        </section>
+
+
+        <!-- ===================================================== -->
+        <!-- VIEW 7: ACTIVITY LOGS & AUDIT TRAIL                  -->
+        <!-- ===================================================== -->
+        <section id="admin-view-activity-logs" class="hidden space-y-4">
+          
+          <div class="bg-white border border-brand-border rounded-2xl p-5 shadow-xs flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 class="text-lg font-bold text-brand-navy">Activity Logs & Regulatory Audit Trail</h2>
+              <p class="text-xs text-brand-muted">ABDM Health Data Management & HIPAA Security Compliance Log</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="log-tab-activity-btn" onclick="switchLogsTab('activity')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-white bg-brand-teal shadow-xs">
+                User Activities
+              </button>
+              <button id="log-tab-audit-btn" onclick="switchLogsTab('audit')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-brand-navy bg-brand-bg hover:bg-brand-accent">
+                Regulatory Audit Trail
+              </button>
+              <button onclick="exportActivityLogsCsv()" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-brand-teal bg-brand-tealLight border border-brand-teal/20">
+                Export CSV ⤓
+              </button>
+            </div>
+          </div>
+
+          <!-- Pane 1: User Activity Logs -->
+          <div id="logs-pane-activity" class="space-y-4">
+            <div class="bg-white border border-brand-border rounded-2xl overflow-hidden shadow-xs">
+              <div class="p-4 border-b border-brand-border flex items-center justify-between">
+                <input id="admin-activity-search" type="text" oninput="onAdminActivitySearchInput()" placeholder="Search user activity details..." class="px-3.5 py-1.5 rounded-xl border border-brand-border bg-brand-bg text-xs text-brand-navy focus:outline-none">
+                <span id="admin-activity-count" class="text-xs text-brand-muted">Loading activities...</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="border-b border-brand-border bg-brand-bg text-[11px] font-bold text-brand-muted uppercase">
+                      <th class="p-3">Log ID</th>
+                      <th class="p-3">Actor / User</th>
+                      <th class="p-3">Role</th>
+                      <th class="p-3">Activity Type</th>
+                      <th class="p-3">Details</th>
+                      <th class="p-3">Timestamp</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-activity-tbody" class="divide-y divide-brand-border"></tbody>
+                </table>
+              </div>
+            </div>
+            <div id="admin-activity-pagination" class="flex justify-end pt-2"></div>
+          </div>
+
+          <!-- Pane 2: Regulatory Audit Trail -->
+          <div id="logs-pane-audit" class="hidden space-y-4">
+            <div class="bg-white border border-brand-border rounded-2xl overflow-hidden shadow-xs">
+              <div class="p-4 border-b border-brand-border flex items-center justify-between">
+                <input id="admin-audit-search" type="text" oninput="onAdminAuditSearchInput()" placeholder="Search audit trail..." class="px-3.5 py-1.5 rounded-xl border border-brand-border bg-brand-bg text-xs text-brand-navy focus:outline-none">
+                <span id="admin-audit-count" class="text-xs text-brand-muted">Loading audit trail...</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="border-b border-brand-border bg-brand-bg text-[11px] font-bold text-brand-muted uppercase">
+                      <th class="p-3">Audit ID</th>
+                      <th class="p-3">Timestamp</th>
+                      <th class="p-3">Actor</th>
+                      <th class="p-3">Role</th>
+                      <th class="p-3">Action</th>
+                      <th class="p-3">Details</th>
+                      <th class="p-3">Entity</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-audit-tbody" class="divide-y divide-brand-border"></tbody>
+                </table>
+              </div>
+            </div>
+            <div id="admin-audit-pagination" class="flex justify-end pt-2"></div>
+          </div>
+
+        </section>
+
+
+        <!-- ===================================================== -->
+        <!-- VIEW 8: SECURITY & ACCESS CONTROL                    -->
+        <!-- ===================================================== -->
+        <section id="admin-view-security" class="hidden space-y-6">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-xl font-bold text-brand-navy">Platform Security & Access Control Posture</h2>
+              <p class="text-xs text-brand-muted">Role-Based Access Control (RBAC), password hashing standards, and encryption vault status</p>
+            </div>
+            <button onclick="loadSecurityPosture()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-brand-navy bg-white hover:bg-brand-bg border border-brand-border transition-colors shadow-xs">
+              Refresh Posture ↻
+            </button>
+          </div>
+
+          <!-- Security Metric Cards -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div class="stat-card">
+              <span class="text-[10px] uppercase font-bold text-brand-muted">Admin Accounts</span>
+              <div id="sec-stat-admins" class="text-2xl font-black text-brand-navy">-</div>
+              <div class="text-[10px] text-brand-teal font-semibold">SuperAdmin Privilege</div>
+            </div>
+            <div class="stat-card">
+              <span class="text-[10px] uppercase font-bold text-brand-muted">Clinical Practitioners</span>
+              <div id="sec-stat-doctors" class="text-2xl font-black text-brand-teal">-</div>
+              <div class="text-[10px] text-brand-muted">Authorized Prescribers</div>
+            </div>
+            <div class="stat-card">
+              <span class="text-[10px] uppercase font-bold text-brand-muted">Failed Logins</span>
+              <div id="sec-stat-failed-logins" class="text-2xl font-black text-rose-600">-</div>
+              <div class="text-[10px] text-brand-muted">Security Guard Active</div>
+            </div>
+            <div class="stat-card">
+              <span class="text-[10px] uppercase font-bold text-brand-muted">Estimated Sessions</span>
+              <div id="sec-stat-sessions" class="text-2xl font-black text-emerald-600">-</div>
+              <div class="text-[10px] text-brand-muted font-mono">60 Min Idle Expiry</div>
+            </div>
+          </div>
+
+          <!-- Cryptographic Standards Card -->
+          <div class="bg-white border border-brand-border rounded-2xl p-6 shadow-xs space-y-4">
+            <h3 class="text-sm font-bold text-brand-navy">Cryptographic Architecture & Compliance Guarantees</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+              <div class="p-4 rounded-xl bg-brand-bg border border-brand-border space-y-1.5">
+                <div class="font-bold text-brand-navy">Password Security</div>
+                <div class="text-brand-muted">PBKDF2-HMAC-SHA256 with 600,000 rounds and unique 16-byte crypt salt per user. Automatic transparent rehash on login.</div>
+                <div class="text-[10px] text-emerald-700 font-mono font-bold">✓ NIST SP 800-63B Compliant</div>
+              </div>
+              <div class="p-4 rounded-xl bg-brand-bg border border-brand-border space-y-1.5">
+                <div class="font-bold text-brand-navy">Field-Level PII Vault</div>
+                <div class="text-brand-muted">AES-256-GCM authenticated envelope encryption for patient ABHA IDs, contact details, addresses, and notes.</div>
+                <div class="text-[10px] text-emerald-700 font-mono font-bold">✓ HIPAA &amp; ABDM Compliant</div>
+              </div>
+              <div class="p-4 rounded-xl bg-brand-bg border border-brand-border space-y-1.5">
+                <div class="font-bold text-brand-navy">Session &amp; Tamper-Evident Audit</div>
+                <div class="text-brand-muted">HttpOnly PyJWT sessions with CSRF double-submit protection and SHA-256 hash-chained audit logs.</div>
+                <div id="sec-audit-chain-badge" class="text-[10px] text-emerald-700 font-mono font-bold">✓ Audit Chain Verifying...</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recent Security Events Table -->
+          <div class="bg-white border border-brand-border rounded-2xl p-6 shadow-xs space-y-3">
+            <h3 class="text-sm font-bold text-brand-navy">Recent Security & Authorization Events</h3>
+            <div class="overflow-x-auto rounded-xl border border-brand-border">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="border-b border-brand-border bg-brand-bg text-[11px] font-bold text-brand-muted uppercase">
+                    <th class="p-3">Event ID</th>
+                    <th class="p-3">Timestamp</th>
+                    <th class="p-3">Actor</th>
+                    <th class="p-3">Role</th>
+                    <th class="p-3">Security Event</th>
+                    <th class="p-3">Details</th>
+                  </tr>
+                </thead>
+                <tbody id="sec-events-tbody" class="divide-y divide-brand-border"></tbody>
+              </table>
+            </div>
+          </div>
+
+        </section>
+
+
+        <!-- ===================================================== -->
+        <!-- VIEW 9: API MONITORING                               -->
+        <!-- ===================================================== -->
+        <section id="admin-view-api-monitoring" class="hidden space-y-6">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-xl font-bold text-brand-navy">Live API Route Telemetry & Health Monitoring</h2>
+              <p class="text-xs text-brand-muted">Operational throughput, latency metrics, and HTTP status distribution</p>
+            </div>
+            <button onclick="loadApiMonitoring()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-brand-navy bg-white hover:bg-brand-bg border border-brand-border transition-colors shadow-xs">
+              Refresh Endpoints ↻
+            </button>
+          </div>
+
+          <!-- API Summary Cards -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div class="stat-card">
+              <span class="text-[10px] uppercase font-bold text-brand-muted">Total Requests</span>
+              <div id="api-metric-total" class="text-2xl font-black text-brand-navy">-</div>
+            </div>
+            <div class="stat-card">
+              <span class="text-[10px] uppercase font-bold text-brand-muted">Active Endpoints</span>
+              <div id="api-metric-active-endpoints" class="text-2xl font-black text-brand-teal">-</div>
+            </div>
+            <div class="stat-card">
+              <span class="text-[10px] uppercase font-bold text-brand-muted">Average Latency</span>
+              <div id="api-metric-avg-latency" class="text-2xl font-black text-sky-600">-</div>
+            </div>
+            <div class="stat-card">
+              <span class="text-[10px] uppercase font-bold text-brand-muted">Global Error Rate</span>
+              <div id="api-metric-error-rate" class="text-2xl font-black text-emerald-600">-</div>
+            </div>
+          </div>
+
+          <!-- Low-Latency Subsystem & Cache Telemetry -->
+          <div id="api-performance-telemetry-strip" class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div class="stat-card">
+              <span class="text-[10px] uppercase font-bold text-brand-muted">SQLite Query Avg</span>
+              <div id="perf-sqlite-avg" class="text-lg font-black text-brand-navy">- ms</div>
+            </div>
+            <div class="stat-card">
+              <span class="text-[10px] uppercase font-bold text-brand-muted">FTS5 Search Avg</span>
+              <div id="perf-search-avg" class="text-lg font-black text-brand-teal">- ms</div>
+            </div>
+            <div class="stat-card">
+              <span class="text-[10px] uppercase font-bold text-brand-muted">AI Assistant Avg</span>
+              <div id="perf-ai-avg" class="text-lg font-black text-sky-600">- ms</div>
+            </div>
+            <div class="stat-card">
+              <span class="text-[10px] uppercase font-bold text-brand-muted">Search Cache Hit Rate</span>
+              <div id="perf-cache-hit" class="text-lg font-black text-emerald-600">- %</div>
+            </div>
+          </div>
+
+          <!-- API Endpoints Table -->
+          <div class="bg-white border border-brand-border rounded-2xl overflow-hidden shadow-xs">
+            <div class="p-4 border-b border-brand-border flex items-center justify-between">
+              <h3 class="text-sm font-bold text-brand-navy">Monitored Service Routes</h3>
+              <span class="text-xs text-brand-muted">FastAPI + Starlette Core</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="border-b border-brand-border bg-brand-bg text-[11px] font-bold text-brand-muted uppercase">
+                    <th class="p-3">Endpoint Route</th>
+                    <th class="p-3">Method</th>
+                    <th class="p-3">Category</th>
+                    <th class="p-3">Requests Count</th>
+                    <th class="p-3">Status Code</th>
+                    <th class="p-3">Avg Latency</th>
+                    <th class="p-3">Health Status</th>
+                  </tr>
+                </thead>
+                <tbody id="api-endpoints-tbody" class="divide-y divide-brand-border"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+
+        <!-- ===================================================== -->
+        <!-- VIEW 10: ANALYTICS & REPORTS                         -->
+        <!-- ===================================================== -->
+        <section id="admin-view-analytics" class="hidden space-y-6">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-xl font-bold text-brand-navy">Analytics & Compliance Report Generation</h2>
+              <p class="text-xs text-brand-muted">Generate certified CSV exports and inspect analytical distributions</p>
+            </div>
+          </div>
+
+          <!-- Quick Report Generation Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            
+            <div class="bg-white border border-brand-border rounded-2xl p-5 shadow-xs space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-brand-navy">User Registration Report</span>
+                <span class="text-lg">👥</span>
+              </div>
+              <p class="text-[11px] text-brand-muted">Complete audit of registered healthcare users, facilities, roles, and activation status.</p>
+              <button onclick="exportReportCsv('users')" class="w-full py-2 rounded-xl text-xs font-bold text-brand-teal bg-brand-tealLight hover:bg-brand-teal/20 transition-colors">
+                Export Users CSV ⤓
+              </button>
+            </div>
+
+            <div class="bg-white border border-brand-border rounded-2xl p-5 shadow-xs space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-brand-navy">Patient Records Report</span>
+                <span class="text-lg">🏥</span>
+              </div>
+              <p class="text-[11px] text-brand-muted">Demographic and longitudinal consultation counts with privacy-protected ABHA identifiers.</p>
+              <button onclick="exportReportCsv('patients')" class="w-full py-2 rounded-xl text-xs font-bold text-brand-teal bg-brand-tealLight hover:bg-brand-teal/20 transition-colors">
+                Export Patients CSV ⤓
+              </button>
+            </div>
+
+            <div class="bg-white border border-brand-border rounded-2xl p-5 shadow-xs space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-brand-navy">Terminology Mapping Report</span>
+                <span class="text-lg">📖</span>
+              </div>
+              <p class="text-[11px] text-brand-muted">Harmonized crosswalk catalog with verified WHO ICD-11 TM2 codes and AI confidence scores.</p>
+              <button onclick="exportReportCsv('mappings')" class="w-full py-2 rounded-xl text-xs font-bold text-brand-teal bg-brand-tealLight hover:bg-brand-teal/20 transition-colors">
+                Export Mappings CSV ⤓
+              </button>
+            </div>
+
+            <div class="bg-white border border-brand-border rounded-2xl p-5 shadow-xs space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-brand-navy">AI Chatbot Telemetry Report</span>
+                <span class="text-lg">🤖</span>
+              </div>
+              <p class="text-[11px] text-brand-muted">Audit-level queries, response latencies, and grounding accuracy metrics.</p>
+              <button onclick="exportReportCsv('ai_chats')" class="w-full py-2 rounded-xl text-xs font-bold text-brand-teal bg-brand-tealLight hover:bg-brand-teal/20 transition-colors">
+                Export AI Logs CSV ⤓
+              </button>
+            </div>
+
+            <div class="bg-white border border-brand-border rounded-2xl p-5 shadow-xs space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-brand-navy">Regulatory Audit Trail</span>
+                <span class="text-lg">📜</span>
+              </div>
+              <p class="text-[11px] text-brand-muted">Immutable HIPAA & ABDM regulatory audit actions recorded across administrative sessions.</p>
+              <button onclick="exportReportCsv('audit_logs')" class="w-full py-2 rounded-xl text-xs font-bold text-brand-teal bg-brand-tealLight hover:bg-brand-teal/20 transition-colors">
+                Export Audit Logs CSV ⤓
+              </button>
+            </div>
+
+            <div class="bg-white border border-brand-border rounded-2xl p-5 shadow-xs space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-brand-navy">User Activity Logs</span>
+                <span class="text-lg">⚡</span>
+              </div>
+              <p class="text-[11px] text-brand-muted">Granular practitioner interactions, diagnosis searches, and FHIR export events.</p>
+              <button onclick="exportActivityLogsCsv()" class="w-full py-2 rounded-xl text-xs font-bold text-brand-teal bg-brand-tealLight hover:bg-brand-teal/20 transition-colors">
+                Export Activities CSV ⤓
+              </button>
+            </div>
+
+          </div>
+
+          <!-- Analytical Distribution Breakdown Grid -->
+          <div id="admin-analytics-container" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="bg-white border border-brand-border rounded-2xl p-5 shadow-xs space-y-3">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-brand-navy">AYUSH System Distribution</h3>
+              <div id="analytics-systems-bars" class="space-y-3"></div>
+            </div>
+            <div class="bg-white border border-brand-border rounded-2xl p-5 shadow-xs space-y-3">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-brand-navy">Mapping Equivalence Types</h3>
+              <div id="analytics-equivalence-bars" class="space-y-2"></div>
+            </div>
+            <div class="bg-white border border-brand-border rounded-2xl p-5 shadow-xs space-y-3">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-brand-navy">Mapping Verification Decisions</h3>
+              <div id="analytics-verifications-bars" class="space-y-2"></div>
+            </div>
+            <div class="bg-white border border-brand-border rounded-2xl p-5 shadow-xs space-y-3">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-brand-navy">Platform User Roles</h3>
+              <div id="analytics-roles-bars" class="space-y-2"></div>
+            </div>
+          </div>
+
+          <!-- Dataset Version Inventory Cards -->
+          <div class="bg-white border border-brand-border rounded-2xl p-6 shadow-xs space-y-4">
+            <h3 class="text-sm font-bold text-brand-navy">Ingested Clinical Dataset Catalogs</h3>
+            <div id="admin-datasets-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+          </div>
+        </section>
+
+
+        <!-- ===================================================== -->
+        <!-- VIEW 11: NOTIFICATIONS CENTER                       -->
+        <!-- ===================================================== -->
+        <section id="admin-view-notifications" class="hidden space-y-4">
+          <div class="bg-white border border-brand-border rounded-2xl p-5 shadow-xs flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 class="text-lg font-bold text-brand-navy">Administrator Notification Center</h2>
+              <p class="text-xs text-brand-muted">Operational alerts, security events, and mapping review requests</p>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <select id="notif-severity-filter" onchange="loadAdminNotifications()" class="px-3 py-1.5 rounded-xl border border-brand-border bg-brand-bg text-xs text-brand-navy cursor-pointer">
+                <option value="all">All Severities</option>
+                <option value="critical">Critical</option>
+                <option value="warning">Warning</option>
+                <option value="info">Info</option>
+                <option value="success">Success</option>
+              </select>
+
+              <button onclick="markAllNotificationsReadAction()" class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-brand-navy bg-brand-bg hover:bg-brand-border transition-colors">
+                Mark All as Read ✓
+              </button>
+            </div>
+          </div>
+
+          <div id="notifications-list-container" class="space-y-2"></div>
+        </section>
+
+
+        <!-- ===================================================== -->
+        <!-- VIEW 12: SYSTEM SETTINGS                             -->
+        <!-- ===================================================== -->
+        <section id="admin-view-settings" class="hidden space-y-6">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-xl font-bold text-brand-navy">Platform System Settings & Global Configuration</h2>
+              <p class="text-xs text-brand-muted">All administrative configuration changes are permanently recorded in immutable audit logs</p>
+            </div>
+          </div>
+
+          <div class="bg-white border border-brand-border rounded-2xl p-6 shadow-xs space-y-6">
+            <form onsubmit="handleSaveSystemSettings(event)" class="space-y-6">
+              
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                <div>
+                  <label class="block text-xs font-bold text-brand-navy mb-1.5">Platform Application Name</label>
+                  <input id="setting-app-name" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-brand-border bg-brand-bg text-xs text-brand-navy focus:ring-2 focus:ring-brand-teal focus:outline-none">
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-brand-navy mb-1.5">Platform Description</label>
+                  <input id="setting-app-desc" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-brand-border bg-brand-bg text-xs text-brand-navy focus:ring-2 focus:ring-brand-teal focus:outline-none">
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-brand-navy mb-1.5">Default User Role on Registration</label>
+                  <select id="setting-default-role" class="w-full px-3.5 py-2.5 rounded-xl border border-brand-border bg-brand-bg text-xs text-brand-navy focus:outline-none cursor-pointer">
+                    <option value="doctor">Doctor</option>
+                    <option value="ayush_practitioner">AYUSH Practitioner</option>
+                    <option value="terminology_expert">Terminology Expert</option>
+                    <option value="researcher">Researcher</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-brand-navy mb-1.5">Session Idle Timeout (Minutes)</label>
+                  <input id="setting-session-timeout" type="number" min="15" max="480" class="w-full px-3.5 py-2.5 rounded-xl border border-brand-border bg-brand-bg text-xs text-brand-navy focus:ring-2 focus:ring-brand-teal focus:outline-none">
+                </div>
+              </div>
+
+              <!-- Switches -->
+              <div class="pt-4 border-t border-brand-border grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="flex items-center justify-between p-4 rounded-xl bg-brand-bg border border-brand-border">
+                  <div>
+                    <div class="text-xs font-bold text-brand-navy">Clinician Registration</div>
+                    <div class="text-[10px] text-brand-muted">Allow open registration for doctors</div>
+                  </div>
+                  <input id="setting-allow-registration" type="checkbox" class="w-4 h-4 accent-brand-teal cursor-pointer">
+                </div>
+
+                <div class="flex items-center justify-between p-4 rounded-xl bg-brand-bg border border-brand-border">
+                  <div>
+                    <div class="text-xs font-bold text-brand-navy">Maintenance Mode</div>
+                    <div class="text-[10px] text-brand-muted">Suspend non-admin access</div>
+                  </div>
+                  <input id="setting-maintenance-mode" type="checkbox" class="w-4 h-4 accent-brand-teal cursor-pointer">
+                </div>
+
+                <div class="flex items-center justify-between p-4 rounded-xl bg-brand-bg border border-brand-border">
+                  <div>
+                    <div class="text-xs font-bold text-brand-navy">Strict FHIR Validation</div>
+                    <div class="text-[10px] text-brand-muted">Enforce Condition conformance</div>
+                  </div>
+                  <input id="setting-fhir-strict" type="checkbox" class="w-4 h-4 accent-brand-teal cursor-pointer">
+                </div>
+              </div>
+
+              <div class="pt-4 border-t border-brand-border flex justify-end">
+                <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-brand-teal hover:bg-brand-tealDark shadow-md transition-all">
+                  Save System Settings ✓
+                </button>
+              </div>
+
+            </form>
+          </div>
+        </section>
+
+
+        <!-- ===================================================== -->
+        <!-- VIEW 13: BACKUP & RECOVERY                           -->
+        <!-- ===================================================== -->
+        <section id="admin-view-backup" class="hidden space-y-6">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-xl font-bold text-brand-navy">Database Backup & Point-in-Time Recovery</h2>
+              <p class="text-xs text-brand-muted">Snapshot management for SQLite relational database and MongoDB document store</p>
+            </div>
+            
+            <button onclick="createDatabaseBackupAction()" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-brand-teal hover:bg-brand-tealDark shadow-sm transition-all flex items-center gap-1.5">
+              <span>+ Create Backup Snapshot Now</span>
+            </button>
+          </div>
+
+          <!-- Backup Status Cards -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            
+            <div class="bg-white border border-brand-border rounded-2xl p-5 shadow-xs space-y-2">
+              <span class="text-[10px] uppercase font-bold text-brand-muted">Primary SQLite Relational Storage</span>
+              <div class="flex items-baseline gap-2">
+                <span id="backup-db-size" class="text-2xl font-black text-brand-navy">-</span>
+                <span class="text-xs text-brand-muted">MB Database File</span>
+              </div>
+              <div class="text-[11px] text-brand-muted">Last modified: <span id="backup-db-mtime" class="font-mono text-brand-navy">-</span></div>
+            </div>
+
+            <div class="bg-white border border-brand-border rounded-2xl p-5 shadow-xs space-y-2">
+              <span class="text-[10px] uppercase font-bold text-brand-muted">MongoDB Atlas Cloud Tier Notice</span>
+              <div class="text-xs text-brand-navy font-semibold">Cluster: <code class="text-brand-teal font-mono">cluster0.qnirhrc.mongodb.net</code></div>
+              <div class="text-[11px] text-brand-muted leading-relaxed">
+                Atlas Free M0 clusters do not include cloud point-in-time restore. AYUSHBridge automatically provides local encrypted JSON document backups (<code class="font-mono text-brand-teal">data/backups/</code>) with zero downtime.
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Existing Backups History List -->
+          <div class="bg-white border border-brand-border rounded-2xl p-6 shadow-xs space-y-4">
+            <h3 class="text-sm font-bold text-brand-navy">Available Point-in-Time Backups</h3>
+            <div id="backup-history-list" class="divide-y divide-brand-border"></div>
+          </div>
+        </section>
+
+
+        <!-- ===================================================== -->
+        <!-- VIEW 14: ADMIN PROFILE                               -->
+        <!-- ===================================================== -->
+        <section id="admin-view-profile" class="hidden space-y-6">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-xl font-bold text-brand-navy">Administrator Profile & Security Credentials</h2>
+              <p class="text-xs text-brand-muted">Current authenticated session details and password management</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- Profile Overview Card -->
+            <div class="bg-white border border-brand-border rounded-2xl p-6 shadow-xs space-y-4">
+              <div class="w-16 h-16 rounded-full bg-brand-navy text-white text-2xl font-bold flex items-center justify-center mx-auto shadow-xs">
+                AD
+              </div>
+              <div class="text-center space-y-1">
+                <div id="profile-name" class="font-black text-brand-navy text-lg">-</div>
+                <div id="profile-email" class="text-xs text-brand-muted font-mono">-</div>
+                <div><span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-brand-tealLight text-brand-teal border border-brand-teal/30 uppercase">SuperAdmin</span></div>
+              </div>
+
+              <div class="pt-4 border-t border-brand-border space-y-2 text-xs">
+                <div class="flex justify-between text-brand-muted"><span>User ID:</span> <span id="profile-id" class="font-mono text-brand-navy">-</span></div>
+                <div class="flex justify-between text-brand-muted"><span>Organization:</span> <span id="profile-hospital" class="font-medium text-brand-navy">-</span></div>
+                <div class="flex justify-between text-brand-muted"><span>Registered:</span> <span id="profile-created" class="font-mono text-brand-navy">-</span></div>
+                <div class="flex justify-between text-brand-muted"><span>Audit Actions:</span> <span id="profile-audits-count" class="font-bold text-brand-teal">-</span></div>
+              </div>
+            </div>
+
+            <!-- Password Change Form -->
+            <div class="lg:col-span-2 bg-white border border-brand-border rounded-2xl p-6 shadow-xs space-y-4">
+              <h3 class="text-sm font-bold text-brand-navy">Update Administrator Password</h3>
+              <p class="text-xs text-brand-muted">New password will be hashed using PBKDF2-HMAC-SHA256 with 100,000 rounds and salted cryptographic key.</p>
+
+              <form onsubmit="handleChangeAdminPassword(event)" class="space-y-4 text-xs max-w-md">
+                <div>
+                  <label class="block font-semibold text-brand-navy mb-1.5">Current Password</label>
+                  <input id="profile-current-pwd" type="password" required placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-brand-border bg-brand-bg text-xs text-brand-navy focus:ring-2 focus:ring-brand-teal focus:outline-none">
+                </div>
+
+                <div>
+                  <label class="block font-semibold text-brand-navy mb-1.5">New Password (Min. 6 characters)</label>
+                  <input id="profile-new-pwd" type="password" required minlength="6" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-brand-border bg-brand-bg text-xs text-brand-navy focus:ring-2 focus:ring-brand-teal focus:outline-none">
+                </div>
+
+                <div>
+                  <label class="block font-semibold text-brand-navy mb-1.5">Confirm New Password</label>
+                  <input id="profile-confirm-pwd" type="password" required minlength="6" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-brand-border bg-brand-bg text-xs text-brand-navy focus:ring-2 focus:ring-brand-teal focus:outline-none">
+                </div>
+
+                <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-brand-teal hover:bg-brand-tealDark shadow-md transition-all">
+                  Update Password ✓
+                </button>
+              </form>
+            </div>
+
+          </div>
+        </section>
+
+      </main>
+
+    </div>
+
+  </div>
+
+
+  <!-- ======================================================= -->
+  <!-- MODALS: CLINICAL EHR & PATIENT INSPECTOR               -->
+  <!-- ======================================================= -->
+  <div id="modal-patient-details" class="fixed inset-0 z-50 flex items-center justify-center bg-brand-navyDark/70 backdrop-blur-xs hidden">
+    <div class="bg-white border border-brand-border rounded-3xl p-6 sm:p-8 max-w-3xl w-full shadow-2xl space-y-4 animate-fade-in mx-4 max-h-[90vh] overflow-y-auto custom-scroll text-brand-navy">
+      <div class="flex items-center justify-between border-b border-brand-border pb-3">
+        <div>
+          <h3 class="text-base font-bold text-brand-navy">Patient Clinical Record & Associated Mappings</h3>
+          <p class="text-xs text-brand-muted">Longitudinal consultations with FHIR R4 Conditions</p>
+        </div>
+        <button onclick="document.getElementById('modal-patient-details').classList.add('hidden')" class="text-brand-muted hover:text-brand-navy p-1">✕</button>
+      </div>
+
+      <div id="modal-patient-content" class="space-y-4 text-xs"></div>
+    </div>
+  </div>
+
+
+  <!-- ======================================================= -->
+  <!-- MODAL: EDIT PATIENT DEMOGRAPHICS                        -->
+  <!-- ======================================================= -->
+  <div id="modal-edit-patient" class="fixed inset-0 z-50 flex items-center justify-center bg-brand-navyDark/70 backdrop-blur-xs hidden">
+    <div class="bg-white border border-brand-border rounded-3xl p-6 sm:p-7 max-w-md w-full shadow-2xl space-y-4 animate-fade-in mx-4 text-brand-navy">
+      <div class="flex items-center justify-between border-b border-brand-border pb-3">
+        <h3 class="text-base font-bold text-brand-navy">Edit Patient Demographics</h3>
+        <button onclick="document.getElementById('modal-edit-patient').classList.add('hidden')" class="text-brand-muted hover:text-brand-navy">✕</button>
+      </div>
+
+      <form onsubmit="submitEditPatientForm(event)" class="space-y-3 text-xs">
+        <input type="hidden" id="edit-patient-id">
+        <div>
+          <label class="block font-semibold text-brand-navy mb-1">Full Name</label>
+          <input id="edit-patient-name" type="text" required class="w-full px-3 py-2 rounded-xl border border-brand-border bg-brand-bg text-brand-navy">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-brand-navy mb-1">Age</label>
+            <input id="edit-patient-age" type="number" required class="w-full px-3 py-2 rounded-xl border border-brand-border bg-brand-bg text-brand-navy">
+          </div>
+          <div>
+            <label class="block font-semibold text-brand-navy mb-1">Gender</label>
+            <select id="edit-patient-gender" class="w-full px-3 py-2 rounded-xl border border-brand-border bg-brand-bg text-brand-navy">
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block font-semibold text-brand-navy mb-1">Blood Group</label>
+          <input id="edit-patient-blood" type="text" class="w-full px-3 py-2 rounded-xl border border-brand-border bg-brand-bg text-brand-navy">
+        </div>
+        <div>
+          <label class="block font-semibold text-brand-navy mb-1">Contact Phone</label>
+          <input id="edit-patient-contact" type="text" class="w-full px-3 py-2 rounded-xl border border-brand-border bg-brand-bg text-brand-navy">
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-brand-border">
+          <button type="button" onclick="document.getElementById('modal-edit-patient').classList.add('hidden')" class="px-3.5 py-2 rounded-xl font-semibold text-brand-muted hover:bg-brand-bg">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl font-bold text-white bg-brand-teal hover:bg-brand-tealDark shadow-sm">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
+  <!-- ======================================================= -->
+  <!-- MODALS: INSPECT AI CHAT LOG                            -->
+  <!-- ======================================================= -->
+  <div id="modal-inspect-ai-log" class="fixed inset-0 z-50 flex items-center justify-center bg-brand-navyDark/70 backdrop-blur-xs hidden">
+    <div class="bg-white border border-brand-border rounded-3xl p-6 sm:p-8 max-w-2xl w-full shadow-2xl space-y-4 animate-fade-in mx-4 max-h-[90vh] overflow-y-auto custom-scroll text-brand-navy">
+      <div class="flex items-center justify-between border-b border-brand-border pb-3">
+        <h3 class="text-base font-bold text-brand-navy">AI Clinical Assistant Interaction Inspector</h3>
+        <button onclick="document.getElementById('modal-inspect-ai-log').classList.add('hidden')" class="text-brand-muted hover:text-brand-navy">✕</button>
+      </div>
+
+      <div id="inspect-ai-log-content"></div>
+    </div>
+  </div>
+
+
+  <!-- ======================================================= -->
+  <!-- MODAL: INTERACTIVE MAPPING DECISION                    -->
+  <!-- ======================================================= -->
+  <div id="modal-mapping-decision" class="fixed inset-0 z-50 flex items-center justify-center bg-brand-navyDark/70 backdrop-blur-xs hidden">
+    <div class="bg-white border border-brand-border rounded-3xl p-6 sm:p-7 max-w-lg w-full shadow-2xl space-y-4 animate-fade-in mx-4 text-brand-navy">
+      <div class="flex items-center justify-between border-b border-brand-border pb-3">
+        <h3 id="mapping-decision-title" class="text-base font-bold text-brand-navy">Review Terminology Mapping</h3>
+        <button onclick="closeMappingDecisionModal()" class="text-brand-muted hover:text-brand-navy">✕</button>
+      </div>
+
+      <div id="mapping-decision-details"></div>
+
+      <!-- Quick Rationale Presets -->
+      <div class="space-y-1.5">
+        <label class="block text-[10px] font-bold uppercase text-brand-muted">Clinical Rationale Presets</label>
+        <div class="flex flex-wrap gap-1.5 text-xs">
+          <button type="button" onclick="setDecisionRationaleChip('Clinically validated in WHO ICD-11 Chapter 26 traditional medicine crosswalk.')" class="px-2.5 py-1 rounded-lg bg-brand-bg hover:bg-brand-accent text-[11px] text-brand-navy border border-brand-border transition-colors">
+            WHO Ch. 26 Validated
+          </button>
+          <button type="button" onclick="setDecisionRationaleChip('Exact etiological and symptomatic diagnostic equivalence.')" class="px-2.5 py-1 rounded-lg bg-brand-bg hover:bg-brand-accent text-[11px] text-brand-navy border border-brand-border transition-colors">
+            Exact Equivalence
+          </button>
+          <button type="button" onclick="setDecisionRationaleChip('Narrower concept: Source term has distinct traditional sub-classification.')" class="px-2.5 py-1 rounded-lg bg-brand-bg hover:bg-brand-accent text-[11px] text-brand-navy border border-brand-border transition-colors">
+            Narrower Concept
+          </button>
+          <button type="button" onclick="setDecisionRationaleChip('Insufficient clinical evidence for direct dual-coding.')" class="px-2.5 py-1 rounded-lg bg-brand-bg hover:bg-brand-accent text-[11px] text-brand-navy border border-brand-border transition-colors">
+            Insufficient Evidence
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-[10px] font-bold uppercase text-brand-muted mb-1">Reviewer Clinical Notes</label>
+        <textarea id="mapping-decision-notes" rows="3" class="w-full px-3 py-2 rounded-xl border border-brand-border bg-brand-bg text-xs text-brand-navy focus:outline-none focus:ring-2 focus:ring-brand-teal font-sans"></textarea>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-brand-border">
+        <button type="button" onclick="closeMappingDecisionModal()" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-brand-muted hover:bg-brand-bg transition-colors">
+          Cancel
+        </button>
+        <button id="mapping-decision-submit-btn" type="button" onclick="submitMappingDecisionAction()" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-brand-teal hover:bg-brand-tealDark transition-colors shadow-sm">
+          Confirm Decision
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: HITL MAPPING EDIT & CORRECTION -->
+  <div id="modal-edit-mapping" class="fixed inset-0 z-50 flex items-center justify-center bg-brand-navyDark/70 backdrop-blur-xs hidden">
+    <div class="bg-white border border-brand-border rounded-3xl p-6 sm:p-7 max-w-lg w-full shadow-2xl space-y-4 animate-fade-in mx-4 text-brand-navy">
+      <div class="flex items-center justify-between border-b border-brand-border pb-3">
+        <div>
+          <h3 class="text-base font-bold text-brand-navy">Edit Terminology Crosswalk (HITL)</h3>
+          <p id="edit-mapping-subtitle" class="text-[11px] text-brand-muted font-mono"></p>
+        </div>
+        <button type="button" onclick="closeMappingEditModal()" class="text-brand-muted hover:text-brand-navy">✕</button>
+      </div>
+
+      <form id="form-edit-mapping" class="space-y-3 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="edit-map-tm2-code" class="block font-semibold text-brand-navy mb-1">WHO ICD-11 TM2 Code</label>
+            <input id="edit-map-tm2-code" type="text" required class="w-full px-3 py-2 rounded-xl border border-brand-border bg-brand-bg font-mono text-brand-navy">
+          </div>
+          <div>
+            <label for="edit-map-equiv" class="block font-semibold text-brand-navy mb-1">Equivalence Relationship</label>
+            <select id="edit-map-equiv" class="w-full px-3 py-2 rounded-xl border border-brand-border bg-brand-bg text-brand-navy">
+              <option value="equivalent">equivalent</option>
+              <option value="wider">wider</option>
+              <option value="narrower">narrower</option>
+              <option value="relatedto">relatedto</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="edit-map-tm2-display" class="block font-semibold text-brand-navy mb-1">ICD-11 TM2 Display Title</label>
+          <input id="edit-map-tm2-display" type="text" required class="w-full px-3 py-2 rounded-xl border border-brand-border bg-brand-bg text-brand-navy">
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="edit-map-bio-code" class="block font-semibold text-brand-navy mb-1">Biomedical MMS Code</label>
+            <input id="edit-map-bio-code" type="text" placeholder="e.g. FA20" class="w-full px-3 py-2 rounded-xl border border-brand-border bg-brand-bg font-mono text-brand-navy">
+          </div>
+          <div>
+            <label for="edit-map-bio-display" class="block font-semibold text-brand-navy mb-1">Biomedical MMS Title</label>
+            <input id="edit-map-bio-display" type="text" placeholder="e.g. Rheumatoid arthritis" class="w-full px-3 py-2 rounded-xl border border-brand-border bg-brand-bg text-brand-navy">
+          </div>
+        </div>
+        <div>
+          <label for="edit-map-notes" class="block font-semibold text-brand-navy mb-1">Expert Rationale Notes</label>
+          <textarea id="edit-map-notes" rows="2" required class="w-full px-3 py-2 rounded-xl border border-brand-border bg-brand-bg text-brand-navy"></textarea>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-brand-border">
+          <button type="button" onclick="closeMappingEditModal()" class="px-3.5 py-2 rounded-xl font-semibold text-brand-muted hover:bg-brand-bg">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl font-bold text-white bg-brand-teal hover:bg-brand-tealDark shadow-sm">Save &amp; Approve Mapping</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+</body>
+</html>

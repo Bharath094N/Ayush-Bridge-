@@ -1,0 +1,32 @@
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Python Virtual Environments
+.venv/
+venv/
+env/
+ENV/
+
+# Python Bytecode & Caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local Backups, Uploads, Logs & SQLite WAL Journals
+data/backups/
+data/uploads/
+data/*.db-wal
+data/*.db-shm
+*.log
+AYUSHBridge_*.zip
+
+# IDE / OS Files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

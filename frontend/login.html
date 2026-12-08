@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AYUSHBridge | Sign In</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace']
+          },
+          colors: {
+            primary: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              700: '#0369a1',
+              800: '#075985',
+              900: '#0c4a6e'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="/shared/styles.css">
+  <script src="/shared/api.js"></script>
+  <script src="/shared/auth.js"></script>
+</head>
+<body class="min-h-full bg-slate-50 font-sans text-slate-800 antialiased selection:bg-sky-600 selection:text-white flex flex-col">
+
+  <!-- Minimal Authenticated Entry Header -->
+  <header class="h-16 bg-white border-b border-slate-200 px-4 sm:px-8 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-2xl bg-sky-700 flex items-center justify-center text-white shadow-sm font-bold text-lg">
+        🌿
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-base font-extrabold tracking-tight text-slate-900">AYUSHBridge</span>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 border border-sky-200 uppercase tracking-wider">FHIR R4 • ABDM</span>
+        </div>
+        <p class="hidden sm:block text-[10px] text-slate-400 font-medium">NAMASTE &amp; WHO ICD-11 TM2 Dual-Coding Platform</p>
+      </div>
+    </div>
+    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-semibold">
+      <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+      <span>Protected Healthcare Portal</span>
+    </div>
+  </header>
+
+  <!-- Centered Login Container -->
+  <main class="flex-1 flex items-center justify-center p-4 sm:p-6">
+    <div class="w-full max-w-md space-y-5">
+      <div class="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-xl space-y-5 animate-fade-in">
+
+        <div class="text-center space-y-2">
+          <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-sky-600 to-teal-600 text-white flex items-center justify-center text-2xl mx-auto shadow-md">
+            🔐
+          </div>
+          <h1 class="text-xl font-extrabold tracking-tight text-slate-900">Sign In to AYUSHBridge</h1>
+          <p class="text-xs text-slate-500 leading-relaxed">
+            Authentication is required to access clinical dashboards, terminology search, dual-coding, FHIR R4 tools, and the AI assistant.
+          </p>
+        </div>
+
+        <!-- Inline Error Alert -->
+        <div id="login-error-alert" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-start gap-2" role="alert">
+          <span class="font-bold">✕</span>
+          <span id="login-error-text">Invalid credentials.</span>
+        </div>
+
+        <form id="form-page-login" class="space-y-4 text-xs" novalidate>
+          <div>
+            <label for="login-identifier" class="block font-semibold text-slate-700 mb-1.5">Email or Username</label>
+            <input
+              id="login-identifier"
+              name="username_or_email"
+              type="text"
+              required
+              autocomplete="username"
+              placeholder="e.g. a.sharma@ayushbridge.org"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 text-xs focus:ring-2 focus:ring-sky-500 focus:border-sky-500 focus:bg-white focus:outline-none"
+            >
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="login-password" class="font-semibold text-slate-700">Password</label>
+              <button type="button" onclick="openLoginModal('modal-forgot-pw')" class="text-[11px] text-sky-600 font-semibold hover:underline">
+                Forgot password?
+              </button>
+            </div>
+            <div class="relative">
+              <input
+                id="login-password"
+                name="password"
+                type="password"
+                required
+                autocomplete="current-password"
+                placeholder="Enter your password"
+                class="w-full pl-3.5 pr-16 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 text-xs focus:ring-2 focus:ring-sky-500 focus:border-sky-500 focus:bg-white focus:outline-none"
+              >
+              <button
+                id="btn-toggle-password"
+                type="button"
+                onclick="togglePasswordVisibility()"
+                aria-label="Show password"
+                aria-pressed="false"
+                class="absolute inset-y-0 right-0 px-3 flex items-center text-[11px] font-semibold text-slate-500 hover:text-sky-700"
+              >
+                Show
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-xs pt-0.5">
+            <label for="login-remember" class="inline-flex items-center gap-2 text-slate-600 font-medium cursor-pointer select-none">
+              <input id="login-remember" type="checkbox" class="rounded border-slate-300 text-sky-600 focus:ring-sky-500">
+              <span>Keep me signed in (7 days)</span>
+            </label>
+          </div>
+
+          <button
+            id="btn-login-submit"
+            type="submit"
+            class="w-full py-3 rounded-xl font-bold text-white bg-sky-600 hover:bg-sky-700 disabled:opacity-60 disabled:cursor-not-allowed shadow-sm transition-all text-xs flex items-center justify-center gap-2"
+          >
+            <svg id="login-btn-spinner" class="hidden w-4 h-4 animate-spin text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M21 12a9 9 0 1 1-6.219-8.56"/>
+            </svg>
+            <span id="login-btn-label">Sign In</span>
+          </button>
+        </form>
+
+        <div class="text-center text-xs text-slate-500 border-t border-slate-100 pt-4">
+          New clinician or researcher?
+          <button type="button" onclick="openLoginModal('modal-register')" class="text-sky-600 font-bold hover:underline">
+            Register an account
+          </button>
+        </div>
+      </div>
+
+      <p class="text-center text-[11px] text-slate-400">
+        Authorized sessions are protected with HttpOnly cookies, server-side validation, and role-based access control.
+      </p>
+    </div>
+  </main>
+
+  <!-- Existing Registration Modal (Preserved Workflow) -->
+  <div id="modal-register" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs hidden">
+    <div class="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl space-y-4 animate-fade-in mx-4 max-h-[90vh] overflow-y-auto custom-scrollbar">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-900">Register Clinical Account</h3>
+        <button type="button" onclick="closeLoginModal('modal-register')" class="text-slate-400 hover:text-slate-600">✕</button>
+      </div>
+
+      <form id="form-page-register" class="space-y-3 text-xs">
+        <div id="register-error-alert" role="alert" aria-live="assertive" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700 font-medium"></div>
+        <div>
+          <label for="reg-name-input" class="block font-semibold mb-1">Full Name &amp; Credentials</label>
+          <input id="reg-name-input" type="text" required placeholder="Dr. FirstName LastName, BAMS" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs">
+        </div>
+
+        <div>
+          <label for="reg-email-input" class="block font-semibold mb-1">Email Address</label>
+          <input id="reg-email-input" type="email" required placeholder="practitioner@hospital.org" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs">
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label for="reg-pwd-input" class="block font-semibold mb-1">Password (min 8 chars)</label>
+            <input id="reg-pwd-input" type="password" required minlength="8" autocomplete="new-password" placeholder="••••••••" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs">
+          </div>
+          <div>
+            <label for="reg-pwd-confirm-input" class="block font-semibold mb-1">Confirm Password</label>
+            <input id="reg-pwd-confirm-input" type="password" required minlength="8" autocomplete="new-password" placeholder="••••••••" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs">
+          </div>
+        </div>
+
+        <div>
+          <label for="reg-role-select" class="block font-semibold mb-1">Clinical Role</label>
+          <select id="reg-role-select" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs">
+            <option value="ayush_practitioner">AYUSH Practitioner (Ayurveda / Siddha / Unani)</option>
+            <option value="doctor">Modern Medical Doctor (MBBS / MD)</option>
+            <option value="researcher">Clinical Researcher / Academician</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="reg-hosp-input" class="block font-semibold mb-1">Hospital or Clinic Name</label>
+          <input id="reg-hosp-input" type="text" required placeholder="All India Institute of Ayurveda" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs">
+        </div>
+
+        <div>
+          <label for="reg-license-input" class="block font-semibold mb-1">Registration / State License Number</label>
+          <input id="reg-license-input" type="text" placeholder="AYU-REG-XXXXX" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs">
+        </div>
+
+        <button id="btn-reg-submit" type="submit" class="w-full py-3 rounded-xl font-bold text-white bg-sky-600 hover:bg-sky-700 disabled:opacity-60 shadow-sm transition-all text-xs">
+          Register &amp; Sign In
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Existing Forgot Password Modal (Preserved Workflow) -->
+  <div id="modal-forgot-pw" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs hidden">
+    <div class="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl space-y-4 animate-fade-in mx-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-900">Reset Account Password</h3>
+        <button type="button" onclick="closeLoginModal('modal-forgot-pw')" class="text-slate-400 hover:text-slate-600">✕</button>
+      </div>
+
+      <div class="space-y-4 text-xs">
+        <div>
+          <label class="block font-semibold mb-1">Registered Email Address</label>
+          <input id="forgot-email-input" type="email" placeholder="user@ayushbridge.org" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs">
+        </div>
+        <button type="button" onclick="requestResetTokenAction()" class="w-full py-2.5 rounded-xl font-bold text-white bg-sky-600 hover:bg-sky-700 transition-colors">
+          Generate Reset Token
+        </button>
+
+        <div id="forgot-reset-box" class="hidden space-y-3 pt-3 border-t border-slate-100">
+          <p class="text-[11px] text-slate-600">If your email is registered, enter the single-use verification token sent to your institutional inbox:</p>
+          <div>
+            <label for="reset-token-input" class="block font-semibold mb-1">Reset Verification Token</label>
+            <input id="reset-token-input" type="text" placeholder="rst-..." class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono text-xs">
+          </div>
+          <div>
+            <label for="reset-newpwd-input" class="block font-semibold mb-1">New Password (min 8 characters)</label>
+            <input id="reset-newpwd-input" type="password" minlength="8" autocomplete="new-password" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs">
+          </div>
+          <button type="button" onclick="submitNewPasswordAction()" class="w-full py-2.5 rounded-xl font-bold text-white bg-teal-600 hover:bg-teal-700 transition-colors">
+            Confirm Password Reset
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function openLoginModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('hidden');
+    }
+
+    function closeLoginModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    }
+
+    function showLoginError(message) {
+      const box = document.getElementById('login-error-alert');
+      const txt = document.getElementById('login-error-text');
+      if (box && txt) {
+        txt.innerText = message;
+        box.classList.remove('hidden');
+      }
+    }
+
+    function clearLoginError() {
+      const box = document.getElementById('login-error-alert');
+      if (box) box.classList.add('hidden');
+    }
+
+    function togglePasswordVisibility() {
+      const pwdInput = document.getElementById('login-password');
+      const toggleBtn = document.getElementById('btn-toggle-password');
+      if (!pwdInput || !toggleBtn) return;
+      const isHidden = pwdInput.type === 'password';
+      pwdInput.type = isHidden ? 'text' : 'password';
+      toggleBtn.innerText = isHidden ? 'Hide' : 'Show';
+      toggleBtn.setAttribute('aria-pressed', isHidden ? 'true' : 'false');
+      toggleBtn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+    }
+
+    function setSubmittingState(isLoading) {
+      const btn = document.getElementById('btn-login-submit');
+      const spinner = document.getElementById('login-btn-spinner');
+      const label = document.getElementById('login-btn-label');
+      if (btn) btn.disabled = isLoading;
+      if (spinner) spinner.classList.toggle('hidden', !isLoading);
+      if (label) label.innerText = isLoading ? 'Signing In...' : 'Sign In';
+    }
+
+    function resolvePostLoginDestination(loginData) {
+      const role = (loginData && loginData.user && loginData.user.role) || 'ayush_practitioner';
+      const defaultDest = role === 'admin' ? '/admin' : '/user';
+      const params = new URLSearchParams(window.location.search);
+      const nextUrl = (params.get('next') || '').trim();
+      if (!nextUrl || !nextUrl.startsWith('/') || nextUrl.startsWith('//') || nextUrl.startsWith('/login')) {
+        return defaultDest;
+      }
+      if (nextUrl.startsWith('/admin') && role !== 'admin') {
+        return '/user';
+      }
+      return nextUrl;
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeLoginModal('modal-register');
+        closeLoginModal('modal-forgot-pw');
+      }
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const loginForm = document.getElementById('form-page-login');
+      if (loginForm) {
+        loginForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          clearLoginError();
+
+          const idVal = (document.getElementById('login-identifier').value || '').trim();
+          const pwdVal = document.getElementById('login-password').value || '';
+          const rememberEl = document.getElementById('login-remember');
+          const rememberMe = Boolean(rememberEl && rememberEl.checked);
+
+          if (!idVal || !pwdVal) {
+            showLoginError('Please enter both your email/username and password.');
+            return;
+          }
+
+          setSubmittingState(true);
+          try {
+            const data = await loginUser(idVal, pwdVal, rememberMe);
+            const dest = resolvePostLoginDestination(data);
+            window.location.replace(dest);
+          } catch (err) {
+            showLoginError(err.message || 'Authentication failed. Please check your credentials.');
+            setSubmittingState(false);
+          }
+        });
+      }
+
+      const regForm = document.getElementById('form-page-register');
+      if (regForm) {
+        regForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const errBox = document.getElementById('register-error-alert');
+          const showRegErr = (msg) => {
+            if (errBox) {
+              errBox.innerText = msg;
+              errBox.classList.remove('hidden');
+            }
+            showToast(msg, 'error');
+          };
+          if (errBox) errBox.classList.add('hidden');
+
+          const pwd = document.getElementById('reg-pwd-input').value || '';
+          const confirmPwd = document.getElementById('reg-pwd-confirm-input').value || '';
+          if (pwd.length < 8) {
+            showRegErr('Password must be at least 8 characters long.');
+            return;
+          }
+          if (pwd !== confirmPwd) {
+            showRegErr('Password and Confirm Password do not match.');
+            return;
+          }
+
+          const submitBtn = document.getElementById('btn-reg-submit');
+          if (submitBtn) submitBtn.disabled = true;
+
+          const payload = {
+            full_name: document.getElementById('reg-name-input').value.trim(),
+            email: document.getElementById('reg-email-input').value.trim(),
+            password: pwd,
+            confirm_password: confirmPwd,
+            role: document.getElementById('reg-role-select').value,
+            hospital_name: document.getElementById('reg-hosp-input').value.trim(),
+            registration_id: document.getElementById('reg-license-input').value.trim()
+          };
+          try {
+            const res = await registerUser(payload);
+            sessionStorage.setItem('ayushbridge_new_user_onboarding', '1');
+            window.location.replace(resolvePostLoginDestination(res));
+          } catch (err) {
+            showRegErr(err.message || 'Registration failed.');
+          } finally {
+            if (submitBtn) submitBtn.disabled = false;
+          }
+        });
+      }
+    });
+
+    async function requestResetTokenAction() {
+      const email = (document.getElementById('forgot-email-input').value || '').trim();
+      if (!email) { showToast('Please enter your email', 'warning'); return; }
+      try {
+        const res = await requestPasswordReset(email);
+        document.getElementById('forgot-reset-box').classList.remove('hidden');
+        showToast(res.message || 'If your email exists, reset instructions were dispatched.');
+      } catch (e) {
+        showToast(e.message, 'error');
+      }
+    }
+
+    async function submitNewPasswordAction() {
+      const token = document.getElementById('reset-token-input').value;
+      const pwd = document.getElementById('reset-newpwd-input').value;
+      try {
+        const res = await submitPasswordReset(token, pwd);
+        showToast(res.message);
+        closeLoginModal('modal-forgot-pw');
+      } catch (e) {
+        showToast(e.message, 'error');
+      }
+    }
+  </script>
+</body>
+</html>
