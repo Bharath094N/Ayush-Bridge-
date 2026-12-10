@@ -1,10 +1,12 @@
-# AYUSHBridge: FHIR R4–Based Smart Terminology Mapping & Dual-Coding Platform
+# AYUSHBridge 2.0: AI Personal Healthcare Companion & FHIR R4 NAMASTE–ICD-11 TM2 Platform
 
-**AYUSHBridge** is an enterprise-grade, student-accessible ($0 budget) healthcare terminology management and dual-coding platform. It standardizes Indian traditional medicine (**NAMASTE: Ayurveda, Siddha, Unani**) into interoperable **HL7 FHIR R4** clinical records with **WHO ICD-11 Chapter 26 (Traditional Medicine Module 2 - TM2)** and modern biomedical ICD-11 MMS codes for the **Ayushman Bharat Digital Mission (ABDM)**.
+**AYUSHBridge** combines a **Personal Patient Healthcare Companion** (`/patient`) with a **Clinical Terminology & Dual-Coding Suite** (`/user`) and **Creator / Admin Governance Portal** (`/admin`) on **ONE unified FastAPI backend**, **ONE encrypted SQLite + FTS5 database**, and **ONE session/JWT security architecture**.
 
-The platform is strictly organized into **TWO integrated portals** operating on **ONE unified backend**, **ONE SQLite database**, and **ONE secure JWT authentication system**:
-1. **User Portal (`/` or `/user`)**: Tailored for healthcare practitioners, Vaidyas, Hakims, Maruthuvars, and clinical users.
-2. **Creator / Admin Portal (`/admin`)**: Tailored for project creators and platform administrators for system monitoring, user administration, database exploration, AI telemetry, and mapping governance.
+1. **Patient Health Companion (`/patient`)**: Mobile-first responsive companion featuring the **AI Skin & Rash Analyzer** (camera capture, red-flag `112` screening, Vision AI pipeline), **Interactive Body Map & Symptom Checker**, **Multilingual AI Health Assistant** (English + 5 Indian languages + Web Speech voice), **Medical Report Analyzer**, vitals charts, allergies/meds, reminders, Find a Doctor, appointments, consent controls, and JSON health export.
+2. **Doctor & AYUSH Practitioner Portal (`/user`)**: NAMASTE (7,358 concepts) & WHO ICD-11 TM2 dual coding, FHIR R4 `Condition` & `$translate`, patient EHR, and **Shared Patient Intake** to review patient-consented assessments without auto-confirming AI guesses.
+3. **Creator / Admin Portal (`/admin`)**: User administration, HITL mapping governance, database explorer, AI telemetry, MongoDB reconciliation, and backup/restore.
+
+> **Deployment Note:** Uses same-origin relative API paths (`""`) with `Dockerfile`, `render.yaml`, `Procfile`, and `DEPLOYMENT_GUIDE.md` ready for public HTTPS cloud hosting.
 
 ---
 

@@ -1,9 +1,18 @@
 // frontend/shared/api.js - Authenticated API Client & Toast Dispatcher
 
-const API_BASE = (window.location.protocol === 'file:' || !window.location.host)
-  ? 'http://127.0.0.1:8080'
+const _metaApiBase = (typeof document !== 'undefined')
+  ? (document.querySelector('meta[name="ayush-api-base"]')?.getAttribute('content') || '')
   : '';
+const API_BASE = (typeof window !== 'undefined' && window.AYUSH_API_BASE)
+  ? String(window.AYUSH_API_BASE).replace(/\/+$/, '')
+  : (_metaApiBase ? _metaApiBase.replace(/\/+$/, '') : '');
 window.API_BASE = API_BASE;
+
+if (typeof window !== 'undefined' && 'serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.protocol === 'http:')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
 
 // Toast Notification Dispatcher
 function showToast(message, type = 'success') {

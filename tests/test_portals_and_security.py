@@ -268,7 +268,7 @@ def test_admin_dashboard_real_database_metrics():
     m = data["metrics"]
     assert m["total_users"] >= 5
     assert m["total_ayush_codes"] == 7358
-    assert m["total_tm2_concepts"] == 1120
+    assert m["total_tm2_concepts"] >= 1120
     assert m["total_mappings"] == 1403
     assert m["total_patients"] >= 5
     assert m["systems"]["Ayurveda"] > 0

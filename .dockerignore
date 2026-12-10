@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+data/uploads/
+data/backups/
+*.db-wal
+*.db-shm
+.env
+AYUSHBridge_Codebase.zip
+*.log

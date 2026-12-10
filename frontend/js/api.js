@@ -1,8 +1,11 @@
 // frontend/js/api.js - Cookie-Authenticated API Client & Toast Notification System
 
-const API_BASE = (window.location.protocol === 'file:' || !window.location.host)
-  ? 'http://127.0.0.1:8080'
+const _legacyMetaApi = (typeof document !== 'undefined')
+  ? (document.querySelector('meta[name="ayush-api-base"]')?.getAttribute('content') || '')
   : '';
+const API_BASE = (typeof window !== 'undefined' && (window.AYUSH_API_BASE || window.API_BASE))
+  ? String(window.AYUSH_API_BASE || window.API_BASE).replace(/\/+$/, '')
+  : (_legacyMetaApi ? _legacyMetaApi.replace(/\/+$/, '') : '');
 window.API_BASE = API_BASE;
 
 function _escapeToastHtml(str) {

@@ -1,0 +1,39 @@
+services:
+  - type: web
+    name: ayushbridge-healthcare
+    runtime: docker
+    plan: starter
+    healthCheckPath: /health/ready
+    disk:
+      name: ayushbridge-persistent-data
+      mountPath: /var/data
+      sizeGB: 5
+    envVars:
+      - key: AYUSH_ENV
+        value: production
+      - key: DEMO_MODE
+        value: "false"
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: AYUSH_DATA_DIR
+        value: /var/data
+      - key: AYUSH_DB_PATH
+        value: /var/data/ayushbridge.db
+      - key: AYUSH_SECRET_KEY
+        generateValue: true
+      - key: AYUSH_ENCRYPTION_KEY
+        generateValue: true
+      - key: VISION_AI_ENABLED
+        value: "true"
+      - key: VISION_AI_PROVIDER
+        value: auto
+      - key: VISION_AI_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: WHO_ICD11_CLIENT_ID
+        sync: false
+      - key: WHO_ICD11_CLIENT_SECRET
+        sync: false
+      - key: MONGO_URI
+        sync: false

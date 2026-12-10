@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0d9488">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/svg+xml" href="/shared/icon.svg">
+  <title>AYUSHBridge | Your Personal Healthcare Companion</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="/shared/styles.css">
+  <script src="/shared/api.js"></script>
+  <script src="/shared/auth.js"></script>
+  <script src="/patient-assets/body-map.js"></script>
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+    }
+  </style>
+</head>
+<body class="min-h-full bg-slate-50 text-slate-800 antialiased overflow-x-hidden flex flex-col">
+
+  <!-- Offline / Reconnect Notice -->
+  <div id="network-status-banner" class="hidden no-print bg-amber-600 text-white text-xs font-semibold px-4 py-2 text-center">
+    You appear offline. Cached static screens remain available; reconnect to upload or sync health records.
+  </div>
+
+  <!-- Top App Bar -->
+  <header class="no-print sticky top-0 z-30 h-16 bg-white/95 backdrop-blur border-b border-slate-200 px-3 sm:px-6 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <button type="button" id="btn-mobile-drawer" onclick="togglePatientSidebar()" aria-label="Open navigation menu" class="lg:hidden min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <a href="/patient" class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-teal-600 text-white flex items-center justify-center font-bold shrink-0 shadow-xs">🌿</div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span class="font-extrabold text-slate-900 text-sm sm:text-base truncate">AYUSHBridge</span>
+            <span class="hidden sm:inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200">Companion 2.0</span>
+          </div>
+          <p class="hidden sm:block text-[10px] text-slate-400 truncate">Personal Healthcare Companion</p>
+        </div>
+      </a>
+    </div>
+
+    <div class="flex items-center gap-2 shrink-0">
+      <a href="tel:112" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 text-xs font-bold whitespace-nowrap">
+        <span>🚨</span>
+        <span class="hidden sm:inline">Emergency:</span>
+        <span id="header-helpline">112</span>
+      </a>
+      <select id="global-language-select" aria-label="Preferred Language" onchange="onGlobalLanguageChange(this.value)" class="hidden md:block text-xs border border-slate-200 rounded-xl px-2.5 py-2 bg-slate-50 text-slate-700 font-medium">
+        <option value="en">English</option>
+        <option value="hi">हिन्दी</option>
+        <option value="te">తెలుగు</option>
+        <option value="ta">தமிழ்</option>
+        <option value="kn">ಕನ್ನಡ</option>
+        <option value="ml">മലയാളം</option>
+      </select>
+      <a id="btn-switch-clinician" href="/user" class="hidden px-3 py-2 rounded-xl border border-sky-200 bg-sky-50 text-sky-700 text-xs font-bold hover:bg-sky-100">Clinician View</a>
+      <a id="btn-switch-admin" href="/admin" class="hidden px-3 py-2 rounded-xl border border-slate-200 bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200">Admin</a>
+      <button type="button" onclick="logout()" class="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 text-xs font-semibold">Sign Out</button>
+    </div>
+  </header>
+
+  <div class="flex-1 flex relative max-w-[1600px] w-full mx-auto">
+    <!-- Mobile Backdrop -->
+    <div id="patient-sidebar-backdrop" onclick="togglePatientSidebar(false)" class="hidden fixed inset-0 bg-slate-900/40 z-30 lg:hidden"></div>
+
+    <!-- Collapsible Left Navigation Sidebar (11 Requested Patient Items) -->
+    <aside id="patient-sidebar" class="no-print fixed lg:static inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 flex flex-col pt-4 pb-20 lg:pb-6 overflow-y-auto">
+      <div class="px-4 pb-3 mb-2 border-b border-slate-100 flex items-center justify-between">
+        <div class="min-w-0">
+          <p id="sidebar-user-name" class="text-sm font-bold text-slate-900 truncate">Patient Account</p>
+          <p id="sidebar-user-email" class="text-[11px] text-slate-400 truncate">—</p>
+        </div>
+        <button type="button" onclick="togglePatientSidebar(false)" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-600">✕</button>
+      </div>
+
+      <nav id="patient-nav" class="px-3 space-y-1 flex-1" aria-label="Patient Navigation">
+        <button type="button" data-tab="home" class="pat-nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-left"><span>🏠</span><span>Home</span></button>
+        <button type="button" data-tab="my-health" class="pat-nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-left"><span>❤️</span><span>My Health</span></button>
+        <button type="button" data-tab="ai-assistant" class="pat-nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-left"><span>💬</span><span>AI Health Assistant</span></button>
+        <button type="button" data-tab="skin-analyzer" class="pat-nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-left"><span>📸</span><span>Skin &amp; Rash Analyzer</span></button>
+        <button type="button" data-tab="symptom-checker" class="pat-nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-left"><span>🧍</span><span>Symptom Checker</span></button>
+        <button type="button" data-tab="medical-reports" class="pat-nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-left"><span>📄</span><span>Medical Reports</span></button>
+        <button type="button" data-tab="health-records" class="pat-nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-left"><span>🗂️</span><span>Health Records</span></button>
+        <button type="button" data-tab="find-doctor" class="pat-nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-left"><span>🩺</span><span>Find a Doctor</span></button>
+        <button type="button" data-tab="appointments" class="pat-nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-left"><span>📅</span><span>Appointments</span></button>
+        <button type="button" data-tab="profile" class="pat-nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-left"><span>👤</span><span>Profile</span></button>
+        <button type="button" data-tab="settings" class="pat-nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-left"><span>⚙️</span><span>Settings</span></button>
+      </nav>
+
+      <div class="px-4 pt-3 mt-4 border-t border-slate-100 text-[11px] text-slate-400 space-y-1">
+        <p><a href="/privacy" class="hover:text-teal-700 hover:underline">Privacy Policy</a> • <a href="/terms" class="hover:text-teal-700 hover:underline">Terms</a></p>
+        <p>Educational support only. Not a diagnosis.</p>
+      </div>
+    </aside>
+
+    <!-- Main Content Viewport -->
+    <main class="flex-1 min-w-0 p-4 sm:p-6 pb-24 lg:pb-10 space-y-6">
+      <!-- View 1: Home -->
+      <section id="view-home" class="pat-view space-y-6">
+        <div class="rounded-3xl bg-gradient-to-br from-teal-700 via-teal-600 to-sky-700 text-white p-5 sm:p-8 shadow-md">
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div class="space-y-2 max-w-2xl">
+              <span class="inline-block px-3 py-1 rounded-full bg-white/15 text-[11px] font-bold tracking-wide uppercase">AYUSHBridge Personal Health Companion</span>
+              <h1 id="home-welcome-title" class="text-2xl sm:text-3xl font-extrabold tracking-tight">Welcome back</h1>
+              <p class="text-xs sm:text-sm text-teal-50 leading-relaxed">
+                Understand your symptoms in plain language, inspect skin rashes responsibly with camera or photo upload, analyze lab reports, and prepare clear summaries for your doctor.
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="switchPatientTab('skin-analyzer')" class="min-h-[44px] px-4 py-2.5 rounded-xl bg-white text-teal-800 font-bold text-xs shadow-sm hover:bg-teal-50">📸 Check a Skin Rash</button>
+              <button type="button" onclick="switchPatientTab('ai-assistant')" class="min-h-[44px] px-4 py-2.5 rounded-xl bg-teal-900/40 border border-white/25 text-white font-bold text-xs hover:bg-teal-900/60">💬 Ask Health AI</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4" id="home-stats-grid">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4"><p class="text-xs text-slate-500">Skin Checks</p><p id="stat-skin" class="text-2xl font-extrabold text-slate-900 mt-1">0</p></div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4"><p class="text-xs text-slate-500">Medical Reports</p><p id="stat-reports" class="text-2xl font-extrabold text-slate-900 mt-1">0</p></div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4"><p class="text-xs text-slate-500">Active Medications</p><p id="stat-meds" class="text-2xl font-extrabold text-slate-900 mt-1">0</p></div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4"><p class="text-xs text-slate-500">Pending Reminders</p><p id="stat-reminders" class="text-2xl font-extrabold text-slate-900 mt-1">0</p></div>
+        </div>
+
+        <!-- Quick Action Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <button type="button" onclick="switchPatientTab('skin-analyzer')" class="text-left bg-white hover:border-teal-400 border border-slate-200 rounded-2xl p-5 shadow-xs transition-all space-y-2">
+            <div class="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center text-lg">📸</div>
+            <h2 class="text-sm font-bold text-slate-900">AI Skin &amp; Rash Analyzer</h2>
+            <p class="text-xs text-slate-500">Upload or capture skin photos with immediate emergency red-flag screening.</p>
+          </button>
+          <button type="button" onclick="switchPatientTab('symptom-checker')" class="text-left bg-white hover:border-teal-400 border border-slate-200 rounded-2xl p-5 shadow-xs transition-all space-y-2">
+            <div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center text-lg">🧍</div>
+            <h2 class="text-sm font-bold text-slate-900">Interactive Body Map</h2>
+            <p class="text-xs text-slate-500">Tap front/back body regions and get structured symptom guidance.</p>
+          </button>
+          <button type="button" onclick="switchPatientTab('medical-reports')" class="text-left bg-white hover:border-teal-400 border border-slate-200 rounded-2xl p-5 shadow-xs transition-all space-y-2">
+            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-lg">📄</div>
+            <h2 class="text-sm font-bold text-slate-900">Medical Report Analyzer</h2>
+            <p class="text-xs text-slate-500">Upload blood tests, CBC, thyroid, lipid PDFs/photos for biomarker insights.</p>
+          </button>
+          <button type="button" onclick="switchPatientTab('health-records')" class="text-left bg-white hover:border-teal-400 border border-slate-200 rounded-2xl p-5 shadow-xs transition-all space-y-2">
+            <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center text-lg">🩺</div>
+            <h2 class="text-sm font-bold text-slate-900">Doctor-Ready Summary</h2>
+            <p class="text-xs text-slate-500">Compile symptoms, reports &amp; questions to share securely with a clinician.</p>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-slate-900">Recent Health Activity</h3>
+              <button type="button" onclick="switchPatientTab('my-health')" class="text-xs font-semibold text-teal-700 hover:underline">View Timeline</button>
+            </div>
+            <div id="home-recent-timeline" class="space-y-2 text-xs text-slate-500">Loading timeline...</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-slate-900">Upcoming Appointments &amp; Reminders</h3>
+              <button type="button" onclick="switchPatientTab('appointments')" class="text-xs font-semibold text-teal-700 hover:underline">Manage</button>
+            </div>
+            <div id="home-reminders-preview" class="space-y-2 text-xs text-slate-500">No upcoming items yet.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- View 2: My Health (Vitals + Timeline) -->
+      <section id="view-my-health" class="pat-view hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h1 class="text-xl font-extrabold text-slate-900">My Health &amp; Vitals</h1>
+            <p class="text-xs text-slate-500">Track measurements over time. Patient-entered logs are clearly badged separately from clinician-verified consultations.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <form id="form-add-measurement" class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+            <h2 class="text-sm font-bold text-slate-900">Log Health Measurement</h2>
+            <div>
+              <label for="meas-type" class="block text-xs font-semibold mb-1">Measurement Type</label>
+              <select id="meas-type" onchange="syncMeasurementUnit()" class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs">
+                <option value="blood_pressure">Blood Pressure (Systolic / Diastolic mmHg)</option>
+                <option value="blood_glucose">Blood Glucose (mg/dL)</option>
+                <option value="weight">Weight (kg)</option>
+                <option value="temperature">Body Temperature (°F)</option>
+                <option value="symptom_score">Symptom Severity Score (1–10)</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="meas-val1" class="block text-xs font-semibold mb-1">Primary Value</label>
+                <input id="meas-val1" type="number" step="0.1" required placeholder="e.g. 120" class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-200 text-xs">
+              </div>
+              <div id="meas-val2-wrap">
+                <label for="meas-val2" class="block text-xs font-semibold mb-1">Diastolic (Optional)</label>
+                <input id="meas-val2" type="number" step="0.1" placeholder="e.g. 80" class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-200 text-xs">
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="meas-unit" class="block text-xs font-semibold mb-1">Unit</label>
+                <input id="meas-unit" type="text" value="mmHg" class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs">
+              </div>
+              <div>
+                <label for="meas-notes" class="block text-xs font-semibold mb-1">Notes</label>
+                <input id="meas-notes" type="text" placeholder="Fasting / post-meal" class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-200 text-xs">
+              </div>
+            </div>
+            <button type="submit" class="w-full min-h-[44px] rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs">Save Measurement</button>
+          </form>
+
+          <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-sm font-bold text-slate-900">Health Trend Chart</h2>
+              <select id="chart-metric-filter" onchange="renderVitalsChart()" class="text-xs border border-slate-200 rounded-xl px-3 py-1.5 bg-slate-50 font-semibold">
+                <option value="blood_pressure">Blood Pressure</option>
+                <option value="blood_glucose">Blood Glucose</option>
+                <option value="weight">Weight</option>
+                <option value="temperature">Temperature</option>
+                <option value="symptom_score">Symptom Score</option>
+              </select>
+            </div>
+            <div id="vitals-svg-chart" class="w-full min-h-[180px] bg-slate-50 rounded-xl border border-slate-100 p-3 flex items-center justify-center text-xs text-slate-400">
+              No measurements logged for this metric yet.
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left">
+                <thead class="text-slate-500 border-b border-slate-100">
+                  <tr><th class="py-2 pr-3">Metric</th><th class="py-2 pr-3">Value</th><th class="py-2 pr-3">Origin</th><th class="py-2 pr-3">Date</th><th class="py-2">Action</th></tr>
+                </thead>
+                <tbody id="measurements-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+          <h2 class="text-sm font-bold text-slate-900">Longitudinal Visual Health Timeline</h2>
+          <div id="full-health-timeline" class="space-y-3 text-xs"></div>
+        </div>
+      </section>
+
+      <!-- View 3: Personal AI Health Assistant (Multilingual + Voice + Structured 6-Part Cards) -->
+      <section id="view-ai-assistant" class="pat-view hidden space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h1 class="text-xl font-extrabold text-slate-900">AI Personal Health Assistant</h1>
+            <p class="text-xs text-slate-500">Ask health questions in plain language or voice. Answers are structured and grounded without inventing medical facts.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="btn-tts-toggle" onclick="toggleSpeechOutput()" class="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700">🔊 Voice Readout: Off</button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="askQuickHealthPrompt('Why am I experiencing frequent headaches?')" class="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-teal-50 hover:text-teal-800 text-xs font-medium">Frequent headaches?</button>
+            <button type="button" onclick="askQuickHealthPrompt('What could cause itching on my hands?')" class="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-teal-50 hover:text-teal-800 text-xs font-medium">Itching on hands?</button>
+            <button type="button" onclick="askQuickHealthPrompt('What does a high HbA1c blood test mean?')" class="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-teal-50 hover:text-teal-800 text-xs font-medium">Blood test meaning?</button>
+            <button type="button" onclick="askQuickHealthPrompt('What are common symptoms of diabetes and what should I ask my doctor?')" class="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-teal-50 hover:text-teal-800 text-xs font-medium">Diabetes &amp; doctor questions</button>
+          </div>
+
+          <div id="health-chat-messages" class="space-y-4 max-h-[460px] overflow-y-auto p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs">
+            <div class="p-3.5 rounded-2xl bg-white border border-slate-200 text-slate-700">
+              Hello! Ask a health question, pick an uploaded medical report below for context, or tap <strong>🎤 Speak</strong> to dictate symptoms in English or Indian languages.
+            </div>
+          </div>
+
+          <form id="form-health-chat" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label for="chat-doc-context" class="block text-[11px] font-semibold text-slate-500 mb-1">Attach Uploaded Report (Optional)</label>
+                <select id="chat-doc-context" class="w-full min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs">
+                  <option value="">None attached</option>
+                </select>
+              </div>
+              <div>
+                <label for="chat-lang-select" class="block text-[11px] font-semibold text-slate-500 mb-1">Response Language</label>
+                <select id="chat-lang-select" onchange="onGlobalLanguageChange(this.value)" class="w-full min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs">
+                  <option value="en">English</option>
+                  <option value="hi">हिन्दी (Hindi)</option>
+                  <option value="te">తెలుగు (Telugu)</option>
+                  <option value="ta">தமிழ் (Tamil)</option>
+                  <option value="kn">ಕನ್ನಡ (Kannada)</option>
+                  <option value="ml">മലയാളം (Malayalam)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="health-chat-input" type="text" required placeholder="Type your health question or tap Speak..." class="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-teal-500 outline-none">
+              <div class="flex gap-2">
+                <button type="button" id="btn-voice-input" onclick="startVoiceDictation()" class="min-h-[44px] px-4 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold whitespace-nowrap">🎤 Speak</button>
+                <button type="submit" id="btn-chat-send" class="min-h-[44px] px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold whitespace-nowrap">Send</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- View 4: AI Skin & Rash Analyzer (Top Priority) -->
+      <section id="view-skin-analyzer" class="pat-view hidden space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h1 class="text-xl font-extrabold text-slate-900">AI Skin &amp; Rash Analyzer</h1>
+            <p class="text-xs text-slate-500">Upload photos or use your mobile camera for preliminary visual observations. Never replaces a doctor or diagnoses from a photo alone.</p>
+          </div>
+          <span id="skin-vision-status-badge" class="self-start text-[11px] font-bold px-3 py-1.5 rounded-full bg-slate-100 text-slate-600">Checking Vision AI...</span>
+        </div>
+
+        <!-- Immediate Red-Flag Emergency Banner (Live Toggle) -->
+        <div id="skin-live-emergency-banner" class="hidden rounded-2xl border-2 border-rose-500 bg-rose-50 p-4 text-rose-900 space-y-2">
+          <div class="flex items-center gap-2 font-extrabold text-sm"><span>🚨</span><span>URGENT MEDICAL WARNING DETECTED</span></div>
+          <p class="text-xs leading-relaxed">You selected serious emergency warning signs (such as breathing difficulty, tongue/throat swelling, or rapid worsening). Do NOT wait for an AI scan—call emergency services (<strong>112</strong>) or visit an emergency room immediately.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <form id="form-skin-analyzer" class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+            <h2 class="text-sm font-bold text-slate-900">1. Emergency Screening First</h2>
+            <div class="grid grid-cols-1 gap-2 p-3 rounded-xl bg-rose-50/70 border border-rose-200 text-xs">
+              <label class="flex items-center gap-2 font-medium cursor-pointer"><input type="checkbox" id="skin-em-breathing" onchange="checkSkinEmergencyLive()"> Difficulty breathing or swallowing</label>
+              <label class="flex items-center gap-2 font-medium cursor-pointer"><input type="checkbox" id="skin-em-swelling" onchange="checkSkinEmergencyLive()"> Swelling of lips, tongue, face, or throat</label>
+              <label class="flex items-center gap-2 font-medium cursor-pointer"><input type="checkbox" id="skin-em-rapid" onchange="checkSkinEmergencyLive()"> Rapidly worsening rash over hours / peeling skin</label>
+              <label class="flex items-center gap-2 font-medium cursor-pointer"><input type="checkbox" id="skin-em-severe" onchange="checkSkinEmergencyLive()"> Severe systemic illness, fainting, or high fever</label>
+            </div>
+
+            <h2 class="text-sm font-bold text-slate-900">2. Upload or Capture Skin Photos (Max 4)</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <label class="min-h-[44px] flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-dashed border-teal-400 bg-teal-50/60 text-teal-800 font-bold text-xs cursor-pointer hover:bg-teal-50">
+                <span>📁 Upload Photos</span>
+                <input id="skin-file-input" type="file" accept="image/png,image/jpeg,image/webp" multiple class="hidden">
+              </label>
+              <label class="min-h-[44px] flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-sky-300 bg-sky-50 text-sky-800 font-bold text-xs cursor-pointer hover:bg-sky-100">
+                <span>📷 Mobile Camera</span>
+                <input id="skin-camera-input" type="file" accept="image/*" capture="environment" class="hidden">
+              </label>
+            </div>
+            <div id="skin-preview-grid" class="grid grid-cols-2 gap-2"></div>
+
+            <h2 class="text-sm font-bold text-slate-900">3. Rash Details</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              <div>
+                <label for="skin-body-area" class="block font-semibold mb-1">Affected Body Area</label>
+                <select id="skin-body-area" class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-200 bg-slate-50">
+                  <option value="Forearm / Arm">Forearm / Arm</option>
+                  <option value="Hand / Fingers">Hand / Fingers</option>
+                  <option value="Face / Neck">Face / Neck</option>
+                  <option value="Chest / Back / Abdomen">Chest / Back / Abdomen</option>
+                  <option value="Leg / Foot">Leg / Foot</option>
+                  <option value="Scalp">Scalp</option>
+                  <option value="Other / Multiple areas">Other / Multiple areas</option>
+                </select>
+              </div>
+              <div>
+                <label for="skin-duration" class="block font-semibold mb-1">When Did It Start?</label>
+                <input id="skin-duration" type="text" placeholder="e.g. 3 days ago" class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-200">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <label class="flex items-center gap-2"><input type="checkbox" id="skin-sym-itching"> Itching</label>
+              <label class="flex items-center gap-2"><input type="checkbox" id="skin-sym-pain"> Pain / tenderness</label>
+              <label class="flex items-center gap-2"><input type="checkbox" id="skin-sym-burning"> Burning sensation</label>
+              <label class="flex items-center gap-2"><input type="checkbox" id="skin-sym-swelling"> Localized swelling</label>
+              <label class="flex items-center gap-2"><input type="checkbox" id="skin-sym-spreading"> Spreading</label>
+              <label class="flex items-center gap-2"><input type="checkbox" id="skin-sym-fever"> Associated fever</label>
+              <label class="flex items-center gap-2 col-span-2"><input type="checkbox" id="skin-sym-blisters"> Blisters, oozing, or crusting</label>
+            </div>
+
+            <div class="space-y-2 text-xs">
+              <input id="skin-allergies" type="text" placeholder="Known allergies (e.g. soaps, penicillin, latex)" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-slate-200">
+              <input id="skin-meds" type="text" placeholder="Recent creams, medications, or new products" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-slate-200">
+              <textarea id="skin-notes" rows="2" placeholder="Additional context (e.g. insect bite, sun exposure)" class="w-full px-3 py-2 rounded-xl border border-slate-200"></textarea>
+            </div>
+
+            <label class="flex items-start gap-2 text-[11px] text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-200 cursor-pointer">
+              <input type="checkbox" id="skin-consent-vision" class="mt-0.5">
+              <span>I consent to send this anonymized skin photo &amp; symptom context to the configured AI Vision model for preliminary educational observations.</span>
+            </label>
+
+            <button type="submit" id="btn-submit-skin" class="w-full min-h-[46px] rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-sm">
+              Run Skin &amp; Rash Assessment
+            </button>
+          </form>
+
+          <div class="lg:col-span-7 space-y-4">
+            <div id="skin-result-panel" class="bg-white rounded-2xl border border-slate-200 p-5 text-xs text-slate-500">
+              Submit clear, well-lit photographs on the left to inspect visible characteristics, urgency guidance, warning signs, and questions for your doctor.
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+              <h3 class="text-sm font-bold text-slate-900">Saved Skin Assessments</h3>
+              <div id="skin-history-list" class="space-y-2 text-xs text-slate-500">No skin assessments saved yet.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- View 5: Smart Symptom Checker + Human Body Map -->
+      <section id="view-symptom-checker" class="pat-view hidden space-y-5">
+        <div>
+          <h1 class="text-xl font-extrabold text-slate-900">Smart Symptom Checker &amp; Body Map</h1>
+          <p class="text-xs text-slate-500">Select affected regions on the interactive front/back body map and describe your symptoms for educational guidance.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5">
+            <h2 class="text-sm font-bold text-slate-900 mb-3">Interactive Human Body Map</h2>
+            <div id="body-map-mount"></div>
+          </div>
+
+          <form id="form-symptom-checker" class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 space-y-4 text-xs">
+            <div>
+              <label for="sym-search-filter" class="block font-bold text-slate-900 mb-1.5">Search &amp; Pick Symptoms</label>
+              <input id="sym-search-filter" type="text" oninput="filterSymptomChips(this.value)" placeholder="Filter symptom list (e.g. headache, fever, rash, cough)..." class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 mb-2">
+              <div id="symptom-chip-picker" class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-2 rounded-xl border border-slate-100 bg-slate-50"></div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label for="sym-duration" class="block font-semibold mb-1">Duration</label>
+                <input id="sym-duration" type="text" placeholder="e.g. 2 days" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-slate-200">
+              </div>
+              <div>
+                <label for="sym-severity" class="block font-semibold mb-1">Severity</label>
+                <select id="sym-severity" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 bg-slate-50">
+                  <option value="mild">Mild</option>
+                  <option value="moderate">Moderate</option>
+                  <option value="severe">Severe</option>
+                </select>
+              </div>
+              <div>
+                <label for="sym-frequency" class="block font-semibold mb-1">Frequency</label>
+                <select id="sym-frequency" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 bg-slate-50">
+                  <option value="occasional">Occasional</option>
+                  <option value="intermittent">Comes &amp; Goes</option>
+                  <option value="constant">Constant</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <input id="sym-associated" type="text" placeholder="Associated symptoms (comma-separated)" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-slate-200">
+              <input id="sym-history" type="text" placeholder="Relevant medical history" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-slate-200">
+              <input id="sym-meds" type="text" placeholder="Current medications" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-slate-200">
+              <input id="sym-allergies" type="text" placeholder="Known allergies" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-slate-200">
+            </div>
+
+            <textarea id="sym-free-text" rows="2" placeholder="Describe how you feel in your own words..." class="w-full px-3 py-2 rounded-xl border border-slate-200"></textarea>
+
+            <button type="submit" class="w-full min-h-[44px] rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold">Evaluate Symptoms (Educational)</button>
+
+            <div id="symptom-result-panel" class="pt-2"></div>
+          </form>
+        </div>
+      </section>
+
+      <!-- View 6: AI Medical Report Analyzer -->
+      <section id="view-medical-reports" class="pat-view hidden space-y-5">
+        <div>
+          <h1 class="text-xl font-extrabold text-slate-900">AI Medical Report Analyzer</h1>
+          <p class="text-xs text-slate-500">Upload CBC, Blood Glucose, Thyroid, Lipid, LFT, KFT, Prescriptions, or Scan reports (PDF or Image). Only highlights values against printed reference ranges—never invents missing values.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <form id="form-report-upload" class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-5 space-y-3 text-xs">
+            <h2 class="text-sm font-bold text-slate-900">Upload Medical Document</h2>
+            <input id="report-file-input" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.bmp,.tiff" required class="w-full text-xs file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-teal-50 file:text-teal-700 file:font-bold">
+            <label class="flex items-center gap-2 text-slate-600">
+              <input id="report-save-consent" type="checkbox" checked> Save to my personal health record
+            </label>
+            <button type="submit" id="btn-analyze-report" class="w-full min-h-[44px] rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold">Extract &amp; Explain Report</button>
+
+            <div class="pt-3 border-t border-slate-100 space-y-2">
+              <h3 class="font-bold text-slate-900">My Uploaded Reports</h3>
+              <div id="reports-saved-list" class="space-y-1.5 text-slate-500">No reports uploaded yet.</div>
+            </div>
+          </form>
+
+          <div id="report-analysis-panel" class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-5 text-xs text-slate-500">
+            Upload a blood test PDF/photo or click a saved report to inspect extracted values, abnormal flags, plain-language notes, and doctor questions.
+          </div>
+        </div>
+      </section>
+
+      <!-- View 7: Health Records (Allergies, Meds, Consultations, Doctor-Ready Summary) -->
+      <section id="view-health-records" class="pat-view hidden space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h1 class="text-xl font-extrabold text-slate-900">Personal Health Records &amp; Doctor Summary</h1>
+            <p class="text-xs text-slate-500">Maintain allergies, medications (with educational info lookup), view clinician-verified notes, and generate an approved doctor summary.</p>
+          </div>
+          <button type="button" onclick="window.print()" class="no-print min-h-[40px] px-4 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold hover:bg-slate-50">🖨️ Print / Save Summary PDF</button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- Allergies -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3 text-xs">
+            <h2 class="text-sm font-bold text-slate-900">Allergies</h2>
+            <form id="form-add-allergy" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input id="alg-name" type="text" required placeholder="Allergen (e.g. Penicillin)" class="min-h-[40px] px-3 py-2 rounded-xl border border-slate-200">
+              <input id="alg-reaction" type="text" placeholder="Reaction (e.g. hives)" class="min-h-[40px] px-3 py-2 rounded-xl border border-slate-200">
+              <button type="submit" class="min-h-[40px] rounded-xl bg-teal-600 text-white font-bold">Add Allergy</button>
+            </form>
+            <div id="allergies-list" class="space-y-2"></div>
+          </div>
+
+          <!-- Medications -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3 text-xs">
+            <h2 class="text-sm font-bold text-slate-900">Current Medications</h2>
+            <form id="form-add-med" class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+              <input id="med-name" type="text" required placeholder="Medication name" class="sm:col-span-2 min-h-[40px] px-3 py-2 rounded-xl border border-slate-200">
+              <input id="med-dose" type="text" placeholder="Dosage / Freq" class="min-h-[40px] px-3 py-2 rounded-xl border border-slate-200">
+              <button type="submit" class="min-h-[40px] rounded-xl bg-teal-600 text-white font-bold">Add Med</button>
+            </form>
+            <div id="medications-list" class="space-y-2"></div>
+            <div id="medication-edu-box" class="hidden p-3 rounded-xl bg-sky-50 border border-sky-200 text-slate-700"></div>
+          </div>
+        </div>
+
+        <!-- Clinician Verified Consultations -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3 text-xs">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-900">Clinician-Verified Consultations</h2>
+            <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[10px]">Clinician Verified</span>
+          </div>
+          <div id="clinician-consultations-list" class="space-y-2 text-slate-500">No verified clinical consultations recorded yet.</div>
+        </div>
+
+        <!-- Doctor-Ready AI Summary -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3 text-xs">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Doctor-Ready Consultation Summary</h2>
+              <p class="text-slate-500">Compile symptoms, reports, skin checks &amp; doctor questions. Review before approving to share with clinicians.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <label class="flex items-center gap-1.5 font-medium"><input type="checkbox" id="summary-approve-share"> Approve for Doctor Sharing</label>
+              <button type="button" onclick="generateDoctorSummaryAction()" class="min-h-[40px] px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold">Compile Summary</button>
+            </div>
+          </div>
+          <div id="doctor-summary-output" class="space-y-3"></div>
+        </div>
+      </section>
+
+      <!-- View 8: Find a Doctor -->
+      <section id="view-find-doctor" class="pat-view hidden space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h1 class="text-xl font-extrabold text-slate-900">Find a Healthcare Professional</h1>
+            <p class="text-xs text-slate-500">Search registered Ayurveda, Siddha, Unani practitioners and Modern Medicine (MBBS/MD) doctors.</p>
+          </div>
+          <input id="doctor-search-input" type="text" oninput="loadDoctorsList(this.value)" placeholder="Search name, specialty, clinic..." class="min-h-[42px] px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:w-72">
+        </div>
+        <div id="doctors-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 text-xs"></div>
+      </section>
+
+      <!-- View 9: Appointments & Health Reminders -->
+      <section id="view-appointments" class="pat-view hidden space-y-5">
+        <h1 class="text-xl font-extrabold text-slate-900">Appointments &amp; Health Reminders</h1>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 text-xs">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+            <h2 class="text-sm font-bold text-slate-900">Book Consultation Appointment</h2>
+            <form id="form-book-appointment" class="space-y-2.5">
+              <select id="apt-doctor-id" required class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-200 bg-slate-50"></select>
+              <div class="grid grid-cols-2 gap-2">
+                <input id="apt-date" type="datetime-local" required class="min-h-[42px] px-3 py-2 rounded-xl border border-slate-200">
+                <select id="apt-type" class="min-h-[42px] px-3 py-2 rounded-xl border border-slate-200 bg-slate-50">
+                  <option value="in_person">In-Person Visit</option>
+                  <option value="teleconsult">Teleconsultation</option>
+                </select>
+              </div>
+              <input id="apt-reason" type="text" placeholder="Reason for visit (e.g. skin rash review)" class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-200">
+              <button type="submit" class="w-full min-h-[44px] rounded-xl bg-teal-600 text-white font-bold">Schedule Appointment</button>
+            </form>
+            <div id="appointments-list" class="space-y-2 pt-2"></div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+            <h2 class="text-sm font-bold text-slate-900">Medication &amp; Health Reminders</h2>
+            <form id="form-add-reminder" class="space-y-2.5">
+              <input id="rem-title" type="text" required placeholder="Reminder title (e.g. Evening BP check)" class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-200">
+              <div class="grid grid-cols-3 gap-2">
+                <select id="rem-category" class="min-h-[42px] px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50">
+                  <option value="medication">Medication</option>
+                  <option value="measurement">Measurement</option>
+                  <option value="followup">Follow-up</option>
+                  <option value="checkup">Checkup</option>
+                </select>
+                <input id="rem-due" type="datetime-local" required class="col-span-2 min-h-[42px] px-3 py-2 rounded-xl border border-slate-200">
+              </div>
+              <button type="submit" class="w-full min-h-[44px] rounded-xl bg-sky-600 text-white font-bold">Add Reminder</button>
+            </form>
+            <div id="reminders-list" class="space-y-2 pt-2"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- View 10: Profile -->
+      <section id="view-profile" class="pat-view hidden max-w-2xl space-y-4">
+        <h1 class="text-xl font-extrabold text-slate-900">Personal Profile &amp; Health Demographics</h1>
+        <form id="form-patient-profile" class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label class="block font-semibold mb-1">Full Name</label><input id="prof-name" type="text" required class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-200"></div>
+            <div><label class="block font-semibold mb-1">Preferred Language</label>
+              <select id="prof-lang" class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-200 bg-slate-50">
+                <option value="en">English</option><option value="hi">हिन्दी (Hindi)</option><option value="te">తెలుగు (Telugu)</option><option value="ta">தமிழ் (Tamil)</option><option value="kn">ಕನ್ನಡ (Kannada)</option><option value="ml">മലയാളം (Malayalam)</option>
+              </select>
+            </div>
+            <div><label class="block font-semibold mb-1">Age</label><input id="prof-age" type="number" min="0" max="125" class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-200"></div>
+            <div><label class="block font-semibold mb-1">Gender</label>
+              <select id="prof-gender" class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-200 bg-slate-50">
+                <option value="unknown">Prefer not to say</option><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option>
+              </select>
+            </div>
+            <div><label class="block font-semibold mb-1">Phone</label><input id="prof-phone" type="tel" class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-200"></div>
+            <div><label class="block font-semibold mb-1">ABHA ID (Optional)</label><input id="prof-abha" type="text" placeholder="14-digit ABHA" class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-200 font-mono"></div>
+          </div>
+          <button type="submit" class="min-h-[44px] px-5 py-2.5 rounded-xl bg-teal-600 text-white font-bold">Save Profile</button>
+        </form>
+      </section>
+
+      <!-- View 11: Settings (Consent, Data Export, Deletion) -->
+      <section id="view-settings" class="pat-view hidden max-w-2xl space-y-5 text-xs">
+        <h1 class="text-xl font-extrabold text-slate-900">Privacy, Consent &amp; Data Controls</h1>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+          <h2 class="text-sm font-bold text-slate-900">Explicit Health Data Consents</h2>
+          <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-100 cursor-pointer">
+            <input type="checkbox" id="set-consent-ai" onchange="saveConsentPreferences()" class="mt-0.5">
+            <span><strong>Personal AI Document &amp; Symptom Assistant</strong> — allow extraction and structured educational summaries for my uploaded records.</span>
+          </label>
+          <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-100 cursor-pointer">
+            <input type="checkbox" id="set-consent-vision" onchange="saveConsentPreferences()" class="mt-0.5">
+            <span><strong>External Vision AI (Skin &amp; Rash Photos)</strong> — allow sending anonymized skin photographs to the configured Vision AI service when analyzing rashes.</span>
+          </label>
+          <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-100 cursor-pointer">
+            <input type="checkbox" id="set-consent-doctor" onchange="saveConsentPreferences()" class="mt-0.5">
+            <span><strong>Default Clinician Sharing Preference</strong> — enable sharing summaries when explicitly approved per assessment.</span>
+          </label>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+          <h2 class="text-sm font-bold text-slate-900">Your Data Rights</h2>
+          <div class="flex flex-wrap gap-2.5">
+            <a href="/api/v1/patient-portal/export-my-data" class="min-h-[44px] inline-flex items-center px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold">⬇️ Download My Health Archive (JSON)</a>
+            <button type="button" onclick="deleteMyAccountAction()" class="min-h-[44px] px-4 py-2 rounded-xl border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold">🗑️ Delete Account &amp; Health Data</button>
+          </div>
+          <p class="text-slate-500">Read our <a href="/privacy" class="text-teal-700 underline">Privacy Policy</a> and <a href="/terms" class="text-teal-700 underline">Terms of Service</a>.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Quick Navigation (Phone Ergonomics) -->
+  <nav class="no-print lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 grid grid-cols-5 h-16" aria-label="Mobile Quick Navigation">
+    <button type="button" data-tab="home" onclick="switchPatientTab('home')" class="pat-mob-btn flex flex-col items-center justify-center text-[10px] font-semibold text-slate-600"><span>🏠</span><span>Home</span></button>
+    <button type="button" data-tab="skin-analyzer" onclick="switchPatientTab('skin-analyzer')" class="pat-mob-btn flex flex-col items-center justify-center text-[10px] font-semibold text-slate-600"><span>📸</span><span>Skin</span></button>
+    <button type="button" data-tab="ai-assistant" onclick="switchPatientTab('ai-assistant')" class="pat-mob-btn flex flex-col items-center justify-center text-[10px] font-semibold text-slate-600"><span>💬</span><span>Health AI</span></button>
+    <button type="button" data-tab="symptom-checker" onclick="switchPatientTab('symptom-checker')" class="pat-mob-btn flex flex-col items-center justify-center text-[10px] font-semibold text-slate-600"><span>🧍</span><span>Symptoms</span></button>
+    <button type="button" data-tab="medical-reports" onclick="switchPatientTab('medical-reports')" class="pat-mob-btn flex flex-col items-center justify-center text-[10px] font-semibold text-slate-600"><span>📄</span><span>Reports</span></button>
+  </nav>
+
+  <script src="/patient-assets/patient.js"></script>
+</body>
+</html>

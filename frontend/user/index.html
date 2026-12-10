@@ -128,6 +128,11 @@
           <span>Patient Management</span>
         </button>
 
+        <button onclick="switchUserView('shared-records')" id="nav-btn-shared-records" class="sidebar-link w-full">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15l2 2 4-4"/></svg>
+          <span>Shared Patient Intake</span>
+        </button>
+
         <button onclick="switchUserView('history')" id="nav-btn-history" class="sidebar-link w-full">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
           <span>Activity Centre</span>
@@ -793,6 +798,21 @@
               <div>• Standard Compliance: HL7 FHIR R4 (4.0.1) & ABDM NRCES</div>
             </div>
           </div>
+        </div>
+      </section>
+
+      <!-- VIEW 11: CLINICIAN SHARED PATIENT RECORDS -->
+      <section id="view-shared-records" class="hidden space-y-6">
+        <div class="p-6 rounded-2xl bg-white border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Patient-Shared Assessments &amp; Preliminary AI Intake</h2>
+            <p class="text-xs text-slate-500">Displays only records explicitly shared by patients. Preliminary AI items require clinician examination before FHIR Condition confirmation.</p>
+          </div>
+          <button type="button" onclick="loadSharedPatientRecords()" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-sky-600 hover:bg-sky-700">Refresh Intake</button>
+        </div>
+
+        <div id="clinician-shared-intake-container" class="space-y-4 text-xs">
+          <div class="p-5 rounded-2xl bg-white border border-slate-200 text-slate-500">Loading shared patient intake...</div>
         </div>
       </section>
 

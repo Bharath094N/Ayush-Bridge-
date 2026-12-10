@@ -34,7 +34,8 @@ from backend.routers import (
     ai_assistant,
     billing,
     admin,
-    user
+    user,
+    patient_portal
 )
 from backend.services.security import (
     ensure_session_tables,
@@ -47,11 +48,17 @@ from backend.services.terminology_engine import terminology_engine
 BASE_DIR = os.path.dirname(os.path.dirname(__file__))
 FRONTEND_DIR = os.path.join(BASE_DIR, "frontend")
 USER_DIR = os.path.join(FRONTEND_DIR, "user")
+PATIENT_DIR = os.path.join(FRONTEND_DIR, "patient")
 ADMIN_DIR = os.path.join(FRONTEND_DIR, "admin")
 SHARED_DIR = os.path.join(FRONTEND_DIR, "shared")
 LOGIN_INDEX = os.path.join(FRONTEND_DIR, "login.html")
 USER_INDEX = os.path.join(USER_DIR, "index.html")
+PATIENT_INDEX = os.path.join(PATIENT_DIR, "index.html")
 ADMIN_INDEX = os.path.join(ADMIN_DIR, "index.html")
+PRIVACY_INDEX = os.path.join(FRONTEND_DIR, "privacy.html")
+TERMS_INDEX = os.path.join(FRONTEND_DIR, "terms.html")
+MANIFEST_PATH = os.path.join(FRONTEND_DIR, "manifest.json")
+SW_PATH = os.path.join(FRONTEND_DIR, "sw.js")
 LEGACY_INDEX = os.path.join(FRONTEND_DIR, "index.html")
 CSS_PATH = os.path.join(FRONTEND_DIR, "styles.css")
 ZIP_PATH = os.path.join(BASE_DIR, "AYUSHBridge_Codebase.zip")
@@ -105,7 +112,7 @@ _CSRF_EXEMPT_PATHS = {
 }
 
 
-_STATIC_ASSET_PREFIXES = ("/shared/", "/user-assets/", "/admin-assets/", "/js/")
+_STATIC_ASSET_PREFIXES = ("/shared/", "/user-assets/", "/patient-assets/", "/admin-assets/", "/js/")
 
 
 def _normalize_metric_path(path: str) -> str:
@@ -155,7 +162,7 @@ async def csrf_and_security_headers(request: Request, call_next):
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
-    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    response.headers.setdefault("Permissions-Policy", "camera=(self), microphone=(self), geolocation=()")
     if request.url.path.startswith(_STATIC_ASSET_PREFIXES) and response.status_code == 200:
         response.headers.setdefault("Cache-Control", "no-cache, must-revalidate")
     if not request.url.path.startswith(_STATIC_ASSET_PREFIXES):
@@ -187,10 +194,16 @@ app.include_router(ai_assistant.router, prefix=settings.API_V1_PREFIX)
 app.include_router(billing.router, prefix=settings.API_V1_PREFIX)
 app.include_router(user.router, prefix=settings.API_V1_PREFIX)
 app.include_router(admin.router, prefix=settings.API_V1_PREFIX)
+app.include_router(patient_portal.router, prefix=settings.API_V1_PREFIX)
 
 def _safe_next_url(next_url: Optional[str], role: str) -> str:
-    """Validate optional post-login redirect target and prevent open redirects or unauthorized /admin routing."""
-    default_target = "/admin" if role == "admin" else "/user"
+    """Validate optional post-login redirect target and prevent open redirects or unauthorized routing."""
+    if role == "admin":
+        default_target = "/admin"
+    elif role == "patient":
+        default_target = "/patient"
+    else:
+        default_target = "/user"
     if not next_url or not isinstance(next_url, str):
         return default_target
     candidate = next_url.strip()
@@ -199,7 +212,9 @@ def _safe_next_url(next_url: Optional[str], role: str) -> str:
     if candidate.startswith("/login") or candidate.startswith("/api/"):
         return default_target
     if candidate.startswith("/admin") and role != "admin":
-        return "/user"
+        return default_target
+    if role == "patient" and (candidate.startswith("/user") or candidate in ("/terminology", "/dual-coding", "/fhir-generator", "/patients")):
+        return "/patient"
     return candidate
 
 
@@ -213,10 +228,16 @@ def _login_redirect_for(request: Request) -> RedirectResponse:
 
 
 @app.get("/user-assets/index.html", include_in_schema=False)
+@app.get("/patient-assets/index.html", include_in_schema=False)
 @app.get("/admin-assets/index.html", include_in_schema=False)
 async def block_direct_static_html(request: Request):
     """Prevent bypassing auth middleware by opening static HTML paths directly."""
-    target = "/admin" if request.url.path.startswith("/admin-assets") else "/user"
+    if request.url.path.startswith("/admin-assets"):
+        target = "/admin"
+    elif request.url.path.startswith("/patient-assets"):
+        target = "/patient"
+    else:
+        target = "/user"
     auth_user = get_authenticated_user_from_request(request)
     if not auth_user:
         return RedirectResponse(url=f"/login?next={quote(target, safe='/')}", status_code=302, headers=NO_CACHE_HEADERS)
@@ -228,10 +249,51 @@ if os.path.exists(SHARED_DIR):
     app.mount("/shared", StaticFiles(directory=SHARED_DIR), name="shared")
 if os.path.exists(USER_DIR):
     app.mount("/user-assets", StaticFiles(directory=USER_DIR), name="user_assets")
+if os.path.exists(PATIENT_DIR):
+    app.mount("/patient-assets", StaticFiles(directory=PATIENT_DIR), name="patient_assets")
 if os.path.exists(ADMIN_DIR):
     app.mount("/admin-assets", StaticFiles(directory=ADMIN_DIR), name="admin_assets")
 if os.path.exists(JS_DIR):
     app.mount("/js", StaticFiles(directory=JS_DIR), name="js")
+
+
+@app.get(f"{settings.API_V1_PREFIX}/public-config", tags=["System Status"])
+async def get_public_runtime_config(request: Request):
+    """Expose non-secret public runtime config (API base, helpline, supported languages)."""
+    return {
+        "api_base": settings.FRONTEND_API_BASE,
+        "public_base_url": settings.PUBLIC_BASE_URL or str(request.base_url).rstrip("/"),
+        "emergency_helpline": settings.EMERGENCY_HELPLINE,
+        "version": settings.VERSION,
+    }
+
+
+@app.get("/manifest.json", include_in_schema=False)
+async def serve_pwa_manifest():
+    if os.path.exists(MANIFEST_PATH):
+        return FileResponse(MANIFEST_PATH, media_type="application/manifest+json", headers={"Cache-Control": "no-cache"})
+    return JSONResponse({"name": settings.PROJECT_NAME})
+
+
+@app.get("/sw.js", include_in_schema=False)
+async def serve_service_worker():
+    if os.path.exists(SW_PATH):
+        return FileResponse(SW_PATH, media_type="application/javascript", headers={"Cache-Control": "no-cache, must-revalidate", "Service-Worker-Allowed": "/"})
+    return Response(content="", media_type="application/javascript")
+
+
+@app.get("/privacy", include_in_schema=False)
+async def serve_privacy_policy():
+    if os.path.exists(PRIVACY_INDEX):
+        return FileResponse(PRIVACY_INDEX, headers={"Cache-Control": "no-cache"})
+    return HTMLResponse("<h1>AYUSHBridge Privacy Notice</h1>")
+
+
+@app.get("/terms", include_in_schema=False)
+async def serve_terms_of_service():
+    if os.path.exists(TERMS_INDEX):
+        return FileResponse(TERMS_INDEX, headers={"Cache-Control": "no-cache"})
+    return HTMLResponse("<h1>AYUSHBridge Terms of Service</h1>")
 
 
 @app.get("/favicon.ico", include_in_schema=False)
@@ -276,8 +338,26 @@ async def serve_root_entrypoint(request: Request):
     auth_user = get_authenticated_user_from_request(request)
     if not auth_user:
         return RedirectResponse(url="/login", status_code=302, headers=NO_CACHE_HEADERS)
-    target = "/admin" if auth_user.get("role") == "admin" else "/user"
+    target = "/admin" if auth_user.get("role") == "admin" else ("/patient" if auth_user.get("role") == "patient" else "/user")
     return RedirectResponse(url=target, status_code=302, headers=NO_CACHE_HEADERS)
+
+
+@app.get("/patient", include_in_schema=False)
+@app.get("/patient/", include_in_schema=False)
+@app.get("/my-health", include_in_schema=False)
+@app.get("/skin-analyzer", include_in_schema=False)
+@app.get("/symptom-checker", include_in_schema=False)
+@app.get("/medical-reports", include_in_schema=False)
+@app.get("/appointments", include_in_schema=False)
+@app.get("/find-doctor", include_in_schema=False)
+async def serve_patient_portal_protected(request: Request):
+    """Enforces mandatory sign-in before serving the Personal Patient Health Companion."""
+    auth_user = get_authenticated_user_from_request(request)
+    if not auth_user:
+        return _login_redirect_for(request)
+    if os.path.exists(PATIENT_INDEX):
+        return FileResponse(PATIENT_INDEX, headers=NO_CACHE_HEADERS)
+    return RedirectResponse(url="/user", status_code=302, headers=NO_CACHE_HEADERS)
 
 
 @app.get("/user", include_in_schema=False)

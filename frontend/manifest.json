@@ -1,0 +1,19 @@
+{
+  "name": "AYUSHBridge — Personal Healthcare Companion",
+  "short_name": "AYUSHBridge",
+  "description": "AI-powered Personal Healthcare Companion, Skin & Rash Analyzer, Symptom Checker, and NAMASTE / ICD-11 TM2 FHIR Platform.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f8fafc",
+  "theme_color": "#0d9488",
+  "icons": [
+    {
+      "src": "/shared/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

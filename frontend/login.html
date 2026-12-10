@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0d9488">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/svg+xml" href="/shared/icon.svg">
   <title>AYUSHBridge | Sign In</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -49,7 +52,7 @@
           <span class="text-base font-extrabold tracking-tight text-slate-900">AYUSHBridge</span>
           <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 border border-sky-200 uppercase tracking-wider">FHIR R4 • ABDM</span>
         </div>
-        <p class="hidden sm:block text-[10px] text-slate-400 font-medium">NAMASTE &amp; WHO ICD-11 TM2 Dual-Coding Platform</p>
+        <p class="hidden sm:block text-[10px] text-slate-400 font-medium">Your Intelligent Personal Healthcare Companion &amp; Clinical Dual-Coding</p>
       </div>
     </div>
     <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-semibold">
@@ -143,15 +146,16 @@
         </form>
 
         <div class="text-center text-xs text-slate-500 border-t border-slate-100 pt-4">
-          New clinician or researcher?
+          New patient, doctor, or practitioner?
           <button type="button" onclick="openLoginModal('modal-register')" class="text-sky-600 font-bold hover:underline">
-            Register an account
+            Create an account
           </button>
         </div>
       </div>
 
-      <p class="text-center text-[11px] text-slate-400">
-        Authorized sessions are protected with HttpOnly cookies, server-side validation, and role-based access control.
+      <p class="text-center text-[11px] text-slate-400 space-y-1">
+        <span class="block">Authorized sessions are protected with HttpOnly cookies, server-side validation, and role-based access control.</span>
+        <span class="block"><a href="/privacy" class="text-sky-600 hover:underline">Privacy Policy</a> • <a href="/terms" class="text-sky-600 hover:underline">Terms of Service</a> • India Emergency: <strong>112</strong></span>
       </p>
     </div>
   </main>
@@ -188,8 +192,9 @@
         </div>
 
         <div>
-          <label for="reg-role-select" class="block font-semibold mb-1">Clinical Role</label>
-          <select id="reg-role-select" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs">
+          <label for="reg-role-select" class="block font-semibold mb-1">Account Type</label>
+          <select id="reg-role-select" onchange="toggleRegistrationRoleFields()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs">
+            <option value="patient">Patient / Personal Health Account (Free Companion)</option>
             <option value="ayush_practitioner">AYUSH Practitioner (Ayurveda / Siddha / Unani)</option>
             <option value="doctor">Modern Medical Doctor (MBBS / MD)</option>
             <option value="researcher">Clinical Researcher / Academician</option>
@@ -197,13 +202,27 @@
         </div>
 
         <div>
-          <label for="reg-hosp-input" class="block font-semibold mb-1">Hospital or Clinic Name</label>
-          <input id="reg-hosp-input" type="text" required placeholder="All India Institute of Ayurveda" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs">
+          <label for="reg-lang-select" class="block font-semibold mb-1">Preferred Language</label>
+          <select id="reg-lang-select" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs">
+            <option value="en">English</option>
+            <option value="hi">हिन्दी (Hindi)</option>
+            <option value="te">తెలుగు (Telugu)</option>
+            <option value="ta">தமிழ் (Tamil)</option>
+            <option value="kn">ಕನ್ನಡ (Kannada)</option>
+            <option value="ml">മലയാളം (Malayalam)</option>
+          </select>
         </div>
 
-        <div>
-          <label for="reg-license-input" class="block font-semibold mb-1">Registration / State License Number</label>
-          <input id="reg-license-input" type="text" placeholder="AYU-REG-XXXXX" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs">
+        <div id="reg-clinical-fields" class="hidden space-y-3">
+          <div>
+            <label for="reg-hosp-input" class="block font-semibold mb-1">Hospital or Clinic Name</label>
+            <input id="reg-hosp-input" type="text" placeholder="All India Institute of Ayurveda" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs">
+          </div>
+
+          <div>
+            <label for="reg-license-input" class="block font-semibold mb-1">Registration / State License Number</label>
+            <input id="reg-license-input" type="text" placeholder="AYU-REG-XXXXX" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs">
+          </div>
         </div>
 
         <button id="btn-reg-submit" type="submit" class="w-full py-3 rounded-xl font-bold text-white bg-sky-600 hover:bg-sky-700 disabled:opacity-60 shadow-sm transition-all text-xs">
@@ -293,16 +312,31 @@
       if (label) label.innerText = isLoading ? 'Signing In...' : 'Sign In';
     }
 
+    function toggleRegistrationRoleFields() {
+      const roleEl = document.getElementById('reg-role-select');
+      const clinBox = document.getElementById('reg-clinical-fields');
+      const hospEl = document.getElementById('reg-hosp-input');
+      const nameEl = document.getElementById('reg-name-input');
+      if (!roleEl || !clinBox) return;
+      const isPatient = roleEl.value === 'patient';
+      clinBox.classList.toggle('hidden', isPatient);
+      if (hospEl) hospEl.required = !isPatient;
+      if (nameEl) nameEl.placeholder = isPatient ? 'Your Full Name' : 'Dr. FirstName LastName, BAMS';
+    }
+
     function resolvePostLoginDestination(loginData) {
       const role = (loginData && loginData.user && loginData.user.role) || 'ayush_practitioner';
-      const defaultDest = role === 'admin' ? '/admin' : '/user';
+      const defaultDest = role === 'admin' ? '/admin' : (role === 'patient' ? '/patient' : '/user');
       const params = new URLSearchParams(window.location.search);
       const nextUrl = (params.get('next') || '').trim();
       if (!nextUrl || !nextUrl.startsWith('/') || nextUrl.startsWith('//') || nextUrl.startsWith('/login')) {
         return defaultDest;
       }
       if (nextUrl.startsWith('/admin') && role !== 'admin') {
-        return '/user';
+        return defaultDest;
+      }
+      if (role === 'patient' && nextUrl.startsWith('/user')) {
+        return '/patient';
       }
       return nextUrl;
     }
@@ -377,8 +411,9 @@
             password: pwd,
             confirm_password: confirmPwd,
             role: document.getElementById('reg-role-select').value,
-            hospital_name: document.getElementById('reg-hosp-input').value.trim(),
-            registration_id: document.getElementById('reg-license-input').value.trim()
+            preferred_language: (document.getElementById('reg-lang-select')?.value || 'en'),
+            hospital_name: (document.getElementById('reg-hosp-input')?.value || '').trim(),
+            registration_id: (document.getElementById('reg-license-input')?.value || '').trim()
           };
           try {
             const res = await registerUser(payload);

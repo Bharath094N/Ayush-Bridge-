@@ -23,7 +23,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import pymupdf
 from PIL import Image, ImageOps
 
-from backend.config import settings
+from backend.config import resolve_data_dir, settings
 from backend.data.healthcare_db import get_db_connection
 from backend.services.assistant_store import lookup_mapping_verification_status, sanitize_ai_text
 from backend.services.crypto_vault import decrypt_field, encrypt_field
@@ -32,7 +32,7 @@ from backend.services.terminology_engine import terminology_engine
 logger = logging.getLogger(__name__)
 
 _PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
-UPLOAD_DIR = os.path.join(_PROJECT_ROOT, "data", "uploads")
+UPLOAD_DIR = os.path.join(resolve_data_dir(), "uploads")
 
 ALLOWED_PDF_EXTS = {".pdf"}
 ALLOWED_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"}

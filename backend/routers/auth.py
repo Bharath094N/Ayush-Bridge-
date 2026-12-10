@@ -100,9 +100,13 @@ class RegisterRequest(BaseModel):
     email: str
     password: str
     confirm_password: Optional[str] = None
-    role: str = "ayush_practitioner"
-    hospital_name: str
+    role: str = "patient"
+    hospital_name: Optional[str] = "Personal Health Account"
     registration_id: Optional[str] = None
+    age: Optional[int] = 30
+    gender: Optional[str] = "Other"
+    abha_id: Optional[str] = None
+    preferred_language: Optional[str] = "en"
 
 
 class ForgotPasswordRequest(BaseModel):
@@ -306,7 +310,12 @@ async def login(
     except Exception:
         pass
 
-    redirect_target = "/admin" if user.role == "admin" else "/user"
+    if user.role == "admin":
+        redirect_target = "/admin"
+    elif user.role == "patient":
+        redirect_target = "/patient"
+    else:
+        redirect_target = "/user"
     return LoginResponse(
         token=token,
         token_type="Bearer",
@@ -410,7 +419,7 @@ async def register(
     clean_email = req.email.strip().lower()
     clean_role = req.role.strip().lower()
     full_name = req.full_name.strip()
-    hospital_name = req.hospital_name.strip()
+    hospital_name = (req.hospital_name or "").strip()
 
     forbidden_roles = {"admin", "administrator", "terminology_expert", "system_admin"}
     if clean_role in forbidden_roles:
@@ -419,15 +428,18 @@ async def register(
             detail=f"Security Policy: Role '{clean_role}' requires institutional appointment and cannot be self-assigned.",
         )
 
-    valid_roles = {"ayush_practitioner", "doctor", "researcher"}
+    valid_roles = {"patient", "ayush_practitioner", "doctor", "researcher"}
     if clean_role not in valid_roles:
-        clean_role = "ayush_practitioner"
+        clean_role = "patient"
+
+    if clean_role == "patient" and not hospital_name:
+        hospital_name = "Personal Health Account"
 
     if not full_name or len(full_name) < 2:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Please enter your full name.")
     if "@" not in clean_email or "." not in clean_email.split("@", 1)[-1]:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Please enter a valid institutional email address.")
-    if not hospital_name:
+    if clean_role != "patient" and not hospital_name:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Hospital or institution name is required.")
     if len(req.password) < 8:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Password must be at least 8 characters long.")
@@ -442,19 +454,56 @@ async def register(
         )
 
     user_id = f"usr-{secrets.token_hex(6)}"
-    base_uname = "".join(ch for ch in clean_email.split("@")[0] if ch.isalnum() or ch in "._-") or "clinician"
+    base_uname = "".join(ch for ch in clean_email.split("@")[0] if ch.isalnum() or ch in "._-") or "user"
     username = f"{base_uname}.{secrets.token_hex(2)}"
     pw_hash = hash_password(req.password)
     created_at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     tenant_id = "ten-community"
+    pref_lang = (req.preferred_language or "en").strip().lower()[:10]
 
     con.execute(
         """
-        INSERT INTO users (id, tenant_id, username, email, password_hash, full_name, role, hospital_name, registration_id, is_active, created_at, token_version)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, 1)
+        INSERT INTO users (id, tenant_id, username, email, password_hash, full_name, role, hospital_name, registration_id, is_active, created_at, token_version, preferred_language)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, 1, ?)
         """,
-        (user_id, tenant_id, username, clean_email, pw_hash, full_name, clean_role, hospital_name, req.registration_id, created_at),
+        (user_id, tenant_id, username, clean_email, pw_hash, full_name, clean_role, hospital_name, req.registration_id, created_at, pref_lang),
     )
+    if clean_role == "patient":
+        from backend.services.crypto_vault import encrypt_field
+        import random
+
+        pat_id = f"pt-{secrets.token_hex(4)}"
+        raw_abha = (req.abha_id or "").strip() or f"91-{random.randint(1000, 9999)}-{random.randint(1000, 9999)}-{random.randint(1000, 9999)}"
+        con.execute(
+            """
+            INSERT INTO patients (id, tenant_id, abha_id, name, age, gender, blood_group, created_at, owner_user_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                pat_id,
+                tenant_id,
+                encrypt_field(raw_abha),
+                full_name,
+                max(1, min(120, int(req.age or 30))),
+                (req.gender or "Other").capitalize(),
+                "O+",
+                created_at,
+                user_id,
+            ),
+        )
+        for c_type, granted in (
+            ("health_history_storage", 1),
+            ("ai_processing", 1),
+            ("external_vision_ai", 0),
+            ("doctor_record_sharing", 0),
+        ):
+            con.execute(
+                """
+                INSERT OR IGNORE INTO patient_consents (id, user_id, patient_id, consent_type, granted, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (f"cns-{secrets.token_hex(5)}", user_id, pat_id, c_type, granted, created_at),
+            )
     con.commit()
 
     user = UserProfile(
@@ -531,13 +580,14 @@ async def register(
     except Exception:
         pass
 
+    reg_redirect = "/patient" if clean_role == "patient" else "/user"
     return LoginResponse(
         token=token,
         token_type="Bearer",
         expires_in=ttl_seconds,
         user=user,
         tenant_tier="free",
-        redirect_to="/user",
+        redirect_to=reg_redirect,
         message=f"Account created successfully. Welcome {user.full_name}!",
     )
 
@@ -624,16 +674,18 @@ async def forgot_password(req: ForgotPasswordRequest, request: Request = None):
     if settings.DEMO_MODE:
         _logger.info("[DEMO_MODE] Password reset token generated for %s: %s", clean_email, reset_token)
 
+    pub_base = settings.PUBLIC_BASE_URL or (str(request.base_url).rstrip("/") if request is not None else "")
+    reset_url_hint = f" at {pub_base}/login" if pub_base else ""
     try:
         from backend.services.mongodb_service import save_access_email
         save_access_email(
             email_type="password_reset",
             recipient_email=clean_email,
             recipient_name=full_name,
-            recipient_role="practitioner",
+            recipient_role="patient_or_clinician",
             subject="AYUSHBridge: One-Time Password Reset Access Token",
-            body_text=f"Use this single-use reset token within 2 hours to reset your AYUSHBridge password: {reset_token}",
-            metadata={"user_id": user_id, "expires_at": expires_at},
+            body_text=f"Use this single-use reset token within 2 hours{reset_url_hint}: {reset_token}",
+            metadata={"user_id": user_id, "expires_at": expires_at, "public_base_url": pub_base},
         )
     except Exception:
         pass

@@ -72,7 +72,7 @@ async function switchUserView(viewId) {
 
   const views = [
     'dashboard', 'search', 'ai-assistant', 'dual-coding',
-    'fhir-gen', 'patients', 'history', 'learning-centre', 'profile', 'help-support'
+    'fhir-gen', 'patients', 'shared-records', 'history', 'learning-centre', 'profile', 'help-support'
   ];
   views.forEach(v => {
     const section = document.getElementById(`view-${v}`);
@@ -112,6 +112,8 @@ async function switchUserView(viewId) {
     await initChatbotModule();
   } else if (viewId === 'patients') {
     await loadPatientsList();
+  } else if (viewId === 'shared-records') {
+    await loadSharedPatientRecords();
   } else if (viewId === 'history') {
     await switchActivityTab('all');
   } else if (viewId === 'learning-centre') {
@@ -1374,5 +1376,82 @@ function dismissOnboardingGuide() {
   sessionStorage.removeItem('ayushbridge_new_user_onboarding');
   const guideEl = document.getElementById('dash-onboarding-guide');
   if (guideEl) guideEl.classList.add('hidden');
+}
+
+async function loadSharedPatientRecords() {
+  const container = document.getElementById('clinician-shared-intake-container');
+  if (!container) return;
+  try {
+    const data = await apiGet('/api/v1/patient-portal/doctor/shared-records');
+    const skin = data.shared_skin_assessments || [];
+    const sym = data.shared_symptom_assessments || [];
+    const sums = data.shared_summaries || [];
+
+    if (!skin.length && !sym.length && !sums.length) {
+      container.innerHTML = '<div class="p-6 rounded-2xl bg-white border border-slate-200 text-slate-500">No patient-shared assessments or consultation summaries available yet.</div>';
+      return;
+    }
+
+    const skinHtml = skin.map((s) => `
+      <div class="p-5 rounded-2xl bg-white border border-slate-200 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="font-bold text-slate-900 text-sm">${escapeHtml(s.patient_name)} — Skin Check (${escapeHtml(s.body_area)})</span>
+            <span class="ml-2 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold">Patient-Shared Preliminary AI</span>
+            ${s.doctor_reviewed ? '<span class="ml-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold">Clinician Reviewed</span>' : ''}
+          </div>
+          <span class="text-[11px] font-mono text-slate-400">${escapeHtml((s.created_at || '').slice(0, 10))}</span>
+        </div>
+        <p class="text-slate-600">Status: <strong>${escapeHtml(s.status)}</strong> • Urgency: <strong>${escapeHtml(s.urgency_level)}</strong> • Duration: ${escapeHtml(s.duration_text || 'Unspecified')}</p>
+        ${(s.images || []).length ? `<div class="flex flex-wrap gap-2">${s.images.map((im) => `<img src="${escapeHtml(im.url)}" alt="Shared skin photo" class="w-24 h-24 object-cover rounded-xl border border-slate-200">`).join('')}</div>` : ''}
+        ${s.doctor_notes ? `<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900"><strong>Clinician Note:</strong> ${escapeHtml(s.doctor_notes)}</div>` : ''}
+        <div class="flex flex-col sm:flex-row gap-2 pt-1">
+          <input id="review-note-${escapeHtml(s.id)}" type="text" placeholder="Enter clinician examination note..." class="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50">
+          <button type="button" onclick="submitClinicianSkinReview('${escapeHtml(s.id)}')" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold">Save Clinician Review</button>
+        </div>
+      </div>
+    `).join('');
+
+    const symHtml = sym.map((item) => `
+      <div class="p-5 rounded-2xl bg-white border border-slate-200 space-y-2">
+        <div class="flex items-center justify-between">
+          <div><strong>${escapeHtml(item.patient_name)} — Symptom Check</strong> <span class="ml-2 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold">Preliminary AI Intake</span></div>
+          <span class="text-[11px] font-mono text-slate-400">${escapeHtml((item.created_at || '').slice(0, 10))}</span>
+        </div>
+        <p class="text-slate-600">Regions: ${escapeHtml((item.body_regions || []).join(', ') || 'General')} • Symptoms: ${escapeHtml((item.symptoms || []).join(', '))} • Urgency: ${escapeHtml(item.urgency_level)}</p>
+        ${item.doctor_notes ? `<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900">${escapeHtml(item.doctor_notes)}</div>` : ''}
+      </div>
+    `).join('');
+
+    const sumHtml = sums.map((sum) => `
+      <div class="p-5 rounded-2xl bg-white border border-sky-200 space-y-2">
+        <div class="flex items-center justify-between">
+          <div><strong>${escapeHtml(sum.patient_name)} — ${escapeHtml(sum.title)}</strong> <span class="ml-2 px-2 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-800 text-[10px] font-bold">Patient-Approved Summary</span></div>
+          <span class="text-[11px] font-mono text-slate-400">${escapeHtml((sum.shared_at || sum.created_at || '').slice(0, 10))}</span>
+        </div>
+        <p class="text-slate-600">Questions: ${escapeHtml(((sum.summary && sum.summary.questions_for_doctor) || []).join(' | '))}</p>
+      </div>
+    `).join('');
+
+    container.innerHTML = skinHtml + symHtml + sumHtml;
+  } catch (err) {
+    container.innerHTML = `<div class="p-5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800">${escapeHtml(err.message || 'Unable to load shared patient records.')}</div>`;
+  }
+}
+
+async function submitClinicianSkinReview(assessmentId) {
+  const inp = document.getElementById(`review-note-${assessmentId}`);
+  const notes = (inp?.value || '').trim();
+  if (!notes) {
+    showToast('Please enter clinician examination notes first.', 'warning');
+    return;
+  }
+  try {
+    await apiPost(`/api/v1/patient-portal/doctor/skin-assessments/${encodeURIComponent(assessmentId)}/review`, { notes });
+    showToast('Clinician review saved (separate from preliminary AI output).');
+    await loadSharedPatientRecords();
+  } catch (err) {
+    showToast(err.message || 'Failed to save clinician review.', 'error');
+  }
 }
 

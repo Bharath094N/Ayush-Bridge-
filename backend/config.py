@@ -1,6 +1,7 @@
 import logging
 import os
 import secrets
+import shutil
 from typing import List
 from pydantic import BaseModel
 
@@ -35,12 +36,29 @@ def _load_dotenv() -> None:
 _load_dotenv()
 
 
-def resolve_db_path() -> str:
-    """Resolve the active SQLite database path, honoring AYUSH_DB_PATH for isolated tests."""
-    override = (os.getenv("AYUSH_DB_PATH") or "").strip()
+def resolve_data_dir() -> str:
+    """Resolve persistent data root directory (honoring AYUSH_DATA_DIR in cloud deployments)."""
+    override = (os.getenv("AYUSH_DATA_DIR") or "").strip()
     if override:
         return os.path.abspath(override)
-    return os.path.join(_PROJECT_ROOT, "data", "ayushbridge.db")
+    return os.path.join(_PROJECT_ROOT, "data")
+
+
+def resolve_db_path() -> str:
+    """Resolve the active SQLite database path, bootstrapping persistent volume on first cloud boot."""
+    override = (os.getenv("AYUSH_DB_PATH") or "").strip()
+    bundled_db = os.path.join(_PROJECT_ROOT, "data", "ayushbridge.db")
+    if override:
+        target = os.path.abspath(override)
+        if not os.path.exists(target) and os.path.isfile(bundled_db) and "pytest" not in target.lower():
+            try:
+                os.makedirs(os.path.dirname(target), exist_ok=True)
+                shutil.copy2(bundled_db, target)
+                _logger.info("Bootstrapped persistent SQLite database at %s from bundled seed.", target)
+            except OSError as exc:
+                _logger.warning("Could not bootstrap persistent SQLite DB at %s: %s", target, exc)
+        return target
+    return bundled_db
 
 
 def _resolve_secret(env_var: str, fallback: str, strict: bool, demo_mode: bool) -> str:
@@ -71,12 +89,41 @@ _IS_DEMO = os.getenv("DEMO_MODE", "false").strip().lower() == "true"
 _IS_STRICT = os.getenv("AYUSH_STRICT_SECRETS", "false").strip().lower() == "true"
 
 
+def _resolve_public_base_url() -> str:
+    explicit = os.getenv("PUBLIC_BASE_URL", "").strip().rstrip("/")
+    if explicit:
+        return explicit
+    render_url = os.getenv("RENDER_EXTERNAL_URL", "").strip().rstrip("/")
+    if render_url:
+        return render_url
+    railway_dom = os.getenv("RAILWAY_PUBLIC_DOMAIN", "").strip().strip("/")
+    if railway_dom:
+        return f"https://{railway_dom}"
+    return ""
+
+
+def _resolve_allowed_origins() -> List[str]:
+    base = [
+        o.strip() for o in os.getenv(
+            "ALLOWED_ORIGINS",
+            "http://127.0.0.1:8000,http://localhost:8000,http://127.0.0.1:3000,http://localhost:3000"
+        ).split(",") if o.strip()
+    ]
+    pub = _resolve_public_base_url()
+    if pub and pub not in base:
+        base.append(pub)
+    render_url = os.getenv("RENDER_EXTERNAL_URL", "").strip().rstrip("/")
+    if render_url and render_url not in base:
+        base.append(render_url)
+    return base
+
+
 class Settings(BaseModel):
     PROJECT_NAME: str = os.getenv("PROJECT_NAME", "AYUSHBridge")
     VERSION: str = os.getenv("VERSION", "2.0.0")
     API_V1_PREFIX: str = "/api/v1"
-    HOST: str = os.getenv("HOST", "127.0.0.1")
-    PORT: int = int(os.getenv("PORT", "8080"))
+    HOST: str = os.getenv("HOST", "0.0.0.0")
+    PORT: int = int(os.getenv("PORT", "8000"))
 
     # Terminology URIs according to ABDM & WHO
     NAMASTE_SYSTEM_URI: str = "https://namaste.ayush.gov.in/codes"
@@ -103,13 +150,8 @@ class Settings(BaseModel):
     LOGIN_RATE_WINDOW_SECONDS: int = int(os.getenv("LOGIN_RATE_WINDOW_SECONDS", "300"))
     DEMO_MODE: bool = _IS_DEMO
 
-    # CORS Configuration - Strict by default, configurable via ALLOWED_ORIGINS env
-    ALLOWED_ORIGINS: List[str] = [
-        o.strip() for o in os.getenv(
-            "ALLOWED_ORIGINS",
-            "http://127.0.0.1:8080,http://localhost:8080,http://127.0.0.1:3000,http://localhost:3000"
-        ).split(",") if o.strip()
-    ]
+    # CORS Configuration - Strict by default, configurable via ALLOWED_ORIGINS + cloud external URL
+    ALLOWED_ORIGINS: List[str] = _resolve_allowed_origins()
 
     # SQLite & MongoDB Configuration
     DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite:///./data/ayushbridge.db")
@@ -126,6 +168,19 @@ class Settings(BaseModel):
     AI_EXTERNAL_ENABLED: bool = os.getenv("AI_EXTERNAL_ENABLED", "false").strip().lower() == "true"
     GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
     GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-flash-lite-latest")
+
+    # Vision-Capable AI Configuration (Skin & Rash Multimodal Image Analysis)
+    VISION_AI_ENABLED: bool = os.getenv("VISION_AI_ENABLED", "true").strip().lower() != "false"
+    VISION_AI_PROVIDER: str = os.getenv("VISION_AI_PROVIDER", "auto").strip().lower()  # auto | gemini | openai_compatible | ollama_vision | disabled
+    VISION_AI_MODEL: str = os.getenv("VISION_AI_MODEL", "gemini-2.5-flash").strip()
+    VISION_AI_API_KEY: str = os.getenv("VISION_AI_API_KEY", "").strip()
+    VISION_AI_BASE_URL: str = os.getenv("VISION_AI_BASE_URL", "").strip()
+    VISION_AI_TIMEOUT_SECONDS: float = float(os.getenv("VISION_AI_TIMEOUT_SECONDS", "20.0"))
+
+    # Public Deployment & Localization Settings
+    PUBLIC_BASE_URL: str = _resolve_public_base_url()
+    FRONTEND_API_BASE: str = os.getenv("FRONTEND_API_BASE", "").strip().rstrip("/")
+    EMERGENCY_HELPLINE: str = os.getenv("EMERGENCY_HELPLINE", "112").strip()
 
     # Official WHO ICD-11 API v2 Configuration (Optional; offline FTS5 remains active)
     WHO_ICD11_CLIENT_ID: str = os.getenv("WHO_ICD11_CLIENT_ID", "")

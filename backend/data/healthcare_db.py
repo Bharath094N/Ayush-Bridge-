@@ -173,8 +173,158 @@ def ensure_runtime_schema(db_path: str | None = None) -> None:
         );
     """)
 
+    # --- AYUSHBridge 2.0 Patient Health Companion Tables ---
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS skin_assessments (
+            id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL,
+            patient_id TEXT,
+            body_area TEXT NOT NULL,
+            duration_text TEXT,
+            symptoms_json TEXT NOT NULL DEFAULT '{}',
+            allergies_text TEXT DEFAULT '',
+            medications_text TEXT DEFAULT '',
+            emergency_flagged INTEGER NOT NULL DEFAULT 0,
+            emergency_reasons_json TEXT DEFAULT '[]',
+            image_paths_json TEXT NOT NULL DEFAULT '[]',
+            image_quality_json TEXT DEFAULT '[]',
+            vision_provider TEXT DEFAULT 'none',
+            vision_model TEXT DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'completed',
+            urgency_level TEXT NOT NULL DEFAULT 'routine',
+            ai_summary_json TEXT NOT NULL DEFAULT '{}',
+            shared_with_doctor INTEGER NOT NULL DEFAULT 0,
+            doctor_reviewed INTEGER NOT NULL DEFAULT 0,
+            doctor_notes TEXT DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+    """)
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS symptom_assessments (
+            id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL,
+            patient_id TEXT,
+            body_regions_json TEXT NOT NULL DEFAULT '[]',
+            symptoms_json TEXT NOT NULL DEFAULT '[]',
+            duration_text TEXT DEFAULT '',
+            severity TEXT DEFAULT 'mild',
+            frequency TEXT DEFAULT 'occasional',
+            associated_symptoms_json TEXT DEFAULT '[]',
+            history_text TEXT DEFAULT '',
+            medications_text TEXT DEFAULT '',
+            allergies_text TEXT DEFAULT '',
+            emergency_flagged INTEGER NOT NULL DEFAULT 0,
+            urgency_level TEXT NOT NULL DEFAULT 'routine',
+            ai_assessment_json TEXT NOT NULL DEFAULT '{}',
+            shared_with_doctor INTEGER NOT NULL DEFAULT 0,
+            doctor_reviewed INTEGER NOT NULL DEFAULT 0,
+            doctor_notes TEXT DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+    """)
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS health_measurements (
+            id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL,
+            patient_id TEXT,
+            metric_type TEXT NOT NULL,
+            value_numeric REAL,
+            value_secondary REAL,
+            value_text TEXT,
+            unit TEXT DEFAULT '',
+            source_type TEXT NOT NULL DEFAULT 'patient_entered',
+            notes TEXT DEFAULT '',
+            recorded_at TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+    """)
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS patient_allergies (
+            id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL,
+            patient_id TEXT,
+            allergen TEXT NOT NULL,
+            reaction TEXT DEFAULT '',
+            severity TEXT DEFAULT 'moderate',
+            source_type TEXT NOT NULL DEFAULT 'patient_entered',
+            created_at TEXT NOT NULL
+        );
+    """)
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS patient_medications (
+            id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL,
+            patient_id TEXT,
+            medication_name TEXT NOT NULL,
+            dosage TEXT DEFAULT '',
+            frequency TEXT DEFAULT '',
+            purpose TEXT DEFAULT '',
+            is_active INTEGER NOT NULL DEFAULT 1,
+            source_type TEXT NOT NULL DEFAULT 'patient_entered',
+            created_at TEXT NOT NULL
+        );
+    """)
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS patient_consents (
+            id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL,
+            patient_id TEXT,
+            consent_type TEXT NOT NULL,
+            granted INTEGER NOT NULL DEFAULT 0,
+            granted_to_doctor_id TEXT,
+            updated_at TEXT NOT NULL,
+            UNIQUE(user_id, consent_type)
+        );
+    """)
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS appointments (
+            id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL,
+            patient_id TEXT,
+            doctor_id TEXT NOT NULL,
+            doctor_name TEXT NOT NULL,
+            doctor_specialty TEXT DEFAULT '',
+            hospital_name TEXT DEFAULT '',
+            appointment_date TEXT NOT NULL,
+            appointment_type TEXT DEFAULT 'in_person',
+            reason TEXT DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'scheduled',
+            shared_summary_id TEXT,
+            created_at TEXT NOT NULL
+        );
+    """)
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS health_reminders (
+            id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL,
+            title TEXT NOT NULL,
+            category TEXT NOT NULL DEFAULT 'medication',
+            due_at TEXT NOT NULL,
+            recurrence TEXT DEFAULT 'once',
+            is_completed INTEGER NOT NULL DEFAULT 0,
+            notes TEXT DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+    """)
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS doctor_summaries (
+            id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL,
+            patient_id TEXT,
+            doctor_id TEXT,
+            title TEXT NOT NULL,
+            summary_json TEXT NOT NULL,
+            patient_approved INTEGER NOT NULL DEFAULT 0,
+            shared_at TEXT,
+            created_at TEXT NOT NULL
+        );
+    """)
+
     ensure_column("users", "token_version", "INTEGER", "1")
+    ensure_column("users", "preferred_language", "TEXT", "'en'")
+    ensure_column("users", "specialty", "TEXT", "''")
     ensure_column("patients", "is_archived", "INTEGER", "0")
+    ensure_column("patients", "owner_user_id", "TEXT", "''")
     ensure_column("consultations", "updated_at", "TEXT", "''")
     ensure_column("audit_logs", "prev_hash", "TEXT", "''")
     ensure_column("audit_logs", "entry_hash", "TEXT", "''")
@@ -186,6 +336,7 @@ def ensure_runtime_schema(db_path: str | None = None) -> None:
         "CREATE INDEX IF NOT EXISTS idx_users_email_lower ON users(LOWER(email))",
         "CREATE INDEX IF NOT EXISTS idx_users_tenant_role ON users(tenant_id, role, is_active)",
         "CREATE INDEX IF NOT EXISTS idx_patients_tenant_created ON patients(tenant_id, created_at DESC)",
+        "CREATE INDEX IF NOT EXISTS idx_patients_owner ON patients(owner_user_id)",
         "CREATE INDEX IF NOT EXISTS idx_consultations_patient_visit ON consultations(patient_id, visit_date DESC)",
         "CREATE INDEX IF NOT EXISTS idx_consultations_practitioner ON consultations(practitioner_id, visit_date DESC)",
         "CREATE INDEX IF NOT EXISTS idx_consultations_tenant ON consultations(tenant_id, visit_date DESC)",
@@ -197,6 +348,11 @@ def ensure_runtime_schema(db_path: str | None = None) -> None:
         "CREATE INDEX IF NOT EXISTS idx_sessions_user ON user_sessions(user_id, revoked)",
         "CREATE INDEX IF NOT EXISTS idx_reset_tokens_lookup ON password_reset_tokens(token, used)",
         "CREATE INDEX IF NOT EXISTS idx_ai_chat_logs_user ON ai_chat_logs(user_id, created_at DESC)",
+        "CREATE INDEX IF NOT EXISTS idx_skin_assess_user ON skin_assessments(user_id, created_at DESC)",
+        "CREATE INDEX IF NOT EXISTS idx_sym_assess_user ON symptom_assessments(user_id, created_at DESC)",
+        "CREATE INDEX IF NOT EXISTS idx_meas_user ON health_measurements(user_id, recorded_at DESC)",
+        "CREATE INDEX IF NOT EXISTS idx_appt_user ON appointments(user_id, appointment_date ASC)",
+        "CREATE INDEX IF NOT EXISTS idx_rem_user ON health_reminders(user_id, due_at ASC)",
     ]
     for stmt in index_statements:
         try:

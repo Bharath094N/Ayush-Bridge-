@@ -1,5 +1,14 @@
 # AYUSHBridge Changelog
 
+## [2.2.0] - 2026-12-10
+### Added — AYUSHBridge 2.0 Patient Healthcare Companion & Cloud Deployment Readiness
+- **Personal Patient Health Companion Portal (`/patient`, `backend/routers/patient_portal.py`, `frontend/patient/`):** Responsive mobile-first portal with collapsible drawer, mobile bottom quick-nav, and 11 views (*Home, My Health, AI Health Assistant, Skin & Rash Analyzer, Symptom Checker, Medical Reports, Health Records, Find a Doctor, Appointments, Profile, Settings*).
+- **AI Skin & Rash Analyzer (`backend/services/skin_vision_service.py`):** Multi-photo upload & mobile camera capture (`capture="environment"`), immediate red-flag emergency triage (`112`), Pillow+NumPy photo lighting/sharpness gate, multimodal Vision AI routing (`VISION_AI_*` for Gemini, OpenAI-compatible, or Ollama Vision), honest `configuration_required`/`retake_requested` states, and authenticated owner/consented-clinician image serving.
+- **Multilingual Health Assistant & Voice Support (`backend/services/patient_health_ai_service.py`):** Structured 6-part clinical education responses (`en`, `hi`, `te`, `ta`, `kn`, `ml`), Web Speech API dictation/readout, plus 14-region Front/Back Interactive SVG Body Map (`frontend/patient/body-map.js`).
+- **Medical Report Analyzer (`backend/services/report_analyzer_service.py`):** Extracts lab biomarkers, compares values strictly against printed reference ranges (never inventing missing ranges), highlights radiology text-only limitations, and lists doctor questions.
+- **Clinician Shared Intake (`frontend/user/`):** Added "Shared Patient Intake" view so doctors/AYUSH practitioners inspect patient-approved assessments and add clinician review notes without auto-confirming FHIR `Condition` resources.
+- **PWA, Legal & Public Deployment Configs:** Removed hardcoded localhost runtime assumptions from `frontend/shared/api.js` and `frontend/js/api.js`, added `frontend/manifest.json`, static-only `frontend/sw.js`, `/privacy`, `/terms`, `GET /api/v1/public-config`, `Dockerfile`, `render.yaml`, `Procfile`, `.dockerignore`, and updated `DEPLOYMENT_GUIDE.md`.
+
 ## [2.1.0] - 2026-12-03
 ### Added
 - **Local SLM AI Assistant (`backend/services/local_slm_service.py`):** Replaced external Gemini API calls with database-trained semantic + SQLite FTS5 Local SLM (`ayushbridge-db-slm-v1`) and optional local Ollama runtime support.
